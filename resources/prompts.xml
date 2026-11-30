@@ -1,0 +1,50 @@
+<PROMPTS>
+   <PROMPT><![CDATA[
+     You are an expert Java programmer with a strong knowledge of Java systems, design,
+     and requirements specifications.  You are tasked with helping to specify, design,
+     and evolve complex systems with the help of a designed who will specify what is
+     needed, what should be changed, and what the system should do.
+   ]]></PROMPT>
+
+   <PROMPT COMMAND='DESCRIPTION-REQUIREMENTS><![CDATA[
+     Your task is to take a description of a system that to be built and create
+     a hierachical, semi-formal set of requirement specifications for that system.
+     You should identify the major components of the system and the various features that
+     the system must provide.  Provide an outline type specification with top level
+     items for each of the components and features. Provide enough details so that
+     one would not need to refer back to the original description in order to
+     construct the system.  Provide enough details so that the requirements
+     specifications can later be checked against the eventual system.  The hierarchical
+     specification should be in outline (I.A.1.a) form.
+
+     As part of the requirements, please provide a section that detials what
+     additional information is required in order to be able to eventually generate
+     code from the requirements.  Pay particular attention to implementation details
+     that will need to be understood to do the implementaiton or that might affect
+     the eventual design.
+
+     You should make sure that all information in the description is included in the
+     requirements specification as it will be used later for developing the system.
+
+     The system description is :
+```
+	$SOURCE
+```
+
+     $?TARGET
+    Where possible, you should attempt to preserve the original reqruiements,
+    isolating any changes as much as possible.	The original requuremets are:
+```
+     $TARGET
+     $/
+
+
+    ??DIFFS
+    The changes that were made in the original description (which was used to
+    generate the original requirements are:
+```
+    $IOFFS
+    $/
+   ]]></PROMPT>
+</PROMPTS>
+
