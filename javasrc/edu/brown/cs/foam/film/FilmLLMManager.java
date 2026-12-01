@@ -64,7 +64,6 @@ private Map<String,Element> limba_replies;
 private boolean         limba_ready;
 private String          limba_id;
 
-
 private static boolean  debug_limba = true;
 private static boolean  trace_limba = true;
 
@@ -97,9 +96,6 @@ public void setProject()
 {
    if (foam_main.haveMessageServer() && !limba_ready) {
       startLimba();
-      if (limba_ready) {
-         foam_main.registerMessage("<LIMBAREPLY />",new LimbaHandler());
-       }
     }
 }
 
@@ -128,6 +124,17 @@ public void setProject()
 }
 
 
+@Override public void setStyle(String sty)
+{
+   if (limba_ready) {
+      IvyXmlWriter xw = new IvyXmlWriter();
+      xw.cdataElement("STYLE",sty);
+      String cnts = xw.toString();
+      xw.close();
+      sendLimbaMessage("STYLE",null,cnts);
+    }
+}
+
 
 /********************************************************************************/
 /*                                                                              */
@@ -137,13 +144,28 @@ public void setProject()
 
 @Override public Element sendQuery(String query) throws FoamException
 {
-   Element rslt = sendLimbaMessage("ASKLIMBA",null,query);
+   IvyXmlWriter xw = new IvyXmlWriter();
+   xw.cdataElement("CONTENTS",query);
+   String xq = xw.toString();
+   xw.close();
+   
+   Element rslt = sendLimbaMessage("QUERY",null,xq);
 
    return rslt;
 }
 
 
 
+/********************************************************************************/
+/*                                                                              */
+/*      Handle termination                                                      */
+/*                                                                              */
+/********************************************************************************/
+
+@Override public void terminate() 
+{
+   sendLimbaMessage("EXIT",null,null,true);
+}
 
 
 
@@ -199,6 +221,11 @@ public void setProject()
 
 Element sendLimbaMessage(String cmd,CommandArgs args,String cnts)
 {
+   return sendLimbaMessage(cmd,args,cnts,false);
+}
+
+Element sendLimbaMessage(String cmd,CommandArgs args,String cnts,boolean noreply)
+{
    MintDefaultReply rply = new MintDefaultReply();
    
    IvyXmlWriter xw = new IvyXmlWriter();
@@ -218,17 +245,19 @@ Element sendLimbaMessage(String cmd,CommandArgs args,String cnts)
    String msg = xw.toString();
    xw.close();
    
-   IvyLog.logD("DICONTROL","Send to LIMBA: " + msg);
+   IvyLog.logD("FILM","Send to LIMBA: " + msg);
    
    foam_main.sendMessage(msg,rply);
+   
+   if (noreply) return null;
    
    Element rslt = rply.waitForXml(0);
    String nrid = IvyXml.getAttrString(rslt,"RID");
    if (nrid != null) {
       if (!rid.equals(nrid)) {
-         IvyLog.logE("DICCONTROL","Reply ids don't match " + rid + " " + nrid);
+         IvyLog.logE("FILM","Reply ids don't match " + rid + " " + nrid);
        }
-      IvyLog.logD("DICONTROL","Waiting for limba reply " + nrid);
+      IvyLog.logD("FILM","Waiting for limba reply " + nrid);
       synchronized (limba_replies) {
          for ( ; ; ) {
             if (limba_replies.containsKey(nrid)) {
@@ -243,7 +272,7 @@ Element sendLimbaMessage(String cmd,CommandArgs args,String cnts)
        }
     }
    
-   IvyLog.logD("DICONTROL","Reply from LIMBA: " + IvyXml.convertXmlToString(rslt));
+   IvyLog.logD("FILM","Reply from LIMBA: " + IvyXml.convertXmlToString(rslt));
    
    return rslt;
 }
@@ -263,7 +292,7 @@ private boolean startLimba()
    if (limba_starting) return false;
    limba_starting = true;
    
-   IvyLog.logD("DITEST","Starting Limba server");
+   IvyLog.logD("FILM","Starting Limba server");
    
    IvyExec exec = null;
    File wd = null;
@@ -275,8 +304,9 @@ private boolean startLimba()
     }
    catch (FoamException e) { }
    if (wd == null) wd = new File(System.getProperty("user.home"));
-   File logf = new File(wd,"limba.log");
-   File trans = new File(wd,"limbatrans.html");
+   wd = new File(System.getProperty("user.home")); // force hoome
+   File logf = new File(wd,"limbafoam.log");
+   File trans = new File(wd,"limbafoam.html");
    
    List<String> args = new ArrayList<>();
    args.add(IvyExecQuery.getJavaPath());
@@ -353,7 +383,7 @@ private boolean startLimba()
             // make IGNORE_OUTPUT to clean up otutput
             exec = new IvyExec(args,null,IvyExec.ERROR_OUTPUT);    
             isnew = true;
-            IvyLog.logD("DITEST","Run " + exec.getCommand());
+            IvyLog.logD("FILM","Run " + exec.getCommand());
           }
          catch (IOException e) {
             break;
@@ -363,7 +393,7 @@ private boolean startLimba()
          try {
             if (exec != null) {
                int sts = exec.exitValue();
-               IvyLog.logD("DITEST",
+               IvyLog.logD("FILM",
                      "Limba server disappeared with status " + sts);
                break;
              }
@@ -377,6 +407,7 @@ private boolean startLimba()
       catch (InterruptedException e) { }
     }
    
+   foam_main.registerMessage("<LIMBAREPLY />",new LimbaHandler());
    
    String sty = foam_main.getProperty("Foam.limba.style",null);
    if (sty != null) {
@@ -450,6 +481,15 @@ private String getLibraryPath(String elt)
       else if (elt.equals("ivy.jar") && pe.contains("ivy/java")) {
          return pe;
        }
+    }
+   
+   String pro = System.getenv("PRO");
+   if (pro != null) {
+      File f1 = new File(pro);
+      File f2 = new File(f1,"ivy");
+      File f3 = new File(f2,"lib");
+      File f4 = new File(f3,elt);
+      if (f4.exists()) return f4.getAbsolutePath();
     }
    
    return elt;

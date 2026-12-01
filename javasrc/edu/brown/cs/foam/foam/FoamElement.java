@@ -147,6 +147,16 @@ void setChildren(List<FoamElement> children);
  */
 String getFullName();
 
+/**
+ * Sets the long name
+ **/
+void setLongName(String text);
+
+/**
+ * Returns the long name of the element (i.e. with title)
+ **/
+String getLongName();
+
 
 /**
  * Output the element in XML

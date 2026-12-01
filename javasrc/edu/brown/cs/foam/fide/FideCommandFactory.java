@@ -114,7 +114,7 @@ FoamCommand createCommand(Element xml)
          rslt = new CommandEdited(xml);
          break;
       case EXIT :
-         System.exit(0);
+         rslt = new CommandExit(xml);
          break;
       case HIERARCHY :
          rslt = new CommandHierarchy(xml);
@@ -127,6 +127,9 @@ FoamCommand createCommand(Element xml)
          break;
       case SETMODEL :
          rslt = new CommandSetModel(xml);
+         break;
+      case STYLE :
+         rslt = new CommandStyle(xml);
          break;
       case SETVERSION :
          rslt = new CommandSetVersion(xml);
@@ -215,6 +218,34 @@ private class CommandPing extends CommandBase {
     }
    
 }       // end of inner class CommandPing
+
+
+
+/********************************************************************************/
+/*                                                                              */
+/*      Exit command                                                            */
+/*                                                                              */
+/********************************************************************************/
+
+private class CommandExit extends CommandBase {  
+   
+   private boolean keep_limba;
+   
+   CommandExit(Element xml) { 
+      super(xml);
+      keep_limba = IvyXml.getAttrBool(xml,"KEEP");
+    }
+   
+   @Override public void localProcess(IvyXmlWriter xw) throws Exception {
+      if (!keep_limba) {
+         FoamLLMManager llm = foam_main.getLLMManager();
+         llm.terminate();
+       }
+      System.exit(0);
+    }
+   
+}       // end of inner class CommandPing
+
 
 
 /********************************************************************************/
@@ -505,6 +536,30 @@ private class CommandSetModel extends CommandBase {
    @Override public void localProcess(IvyXmlWriter xw) throws FoamException {
       FoamLLMManager lm = foam_main.getLLMManager();
       lm.setModel(model_name);
+    }
+
+}       // end of inner class CommandSetModel
+
+
+
+/********************************************************************************/
+/*                                                                              */
+/*      STYLE command to set Java style                                         */
+/*                                                                              */
+/********************************************************************************/
+
+private class CommandStyle extends CommandBase {
+   
+   private String style_text; 
+   
+   CommandStyle(Element xml) {
+      super(xml);
+      style_text = IvyXml.getTextElement(xml,"STYLE");
+    }
+   
+   @Override public void localProcess(IvyXmlWriter xw) throws FoamException {
+      FoamLLMManager lm = foam_main.getLLMManager();
+      lm.setStyle(style_text);
     }
 
 }       // end of inner class CommandSetModel

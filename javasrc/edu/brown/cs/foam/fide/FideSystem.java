@@ -28,6 +28,7 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.Reader;
+import java.util.Map;
 import java.util.Properties;
 import java.util.Random;
 
@@ -91,6 +92,17 @@ private FeltManager     document_manager;
 
 
 private static Random   random_gen = new Random();
+
+static {
+   SPEC_FILES.put("Description.md",FoamDocumentType.DESCRIPTION);
+   SPEC_FILES.put("Requirements.md",FoamDocumentType.REQUIREMENTS);
+   SPEC_FILES.put("Features.md",FoamDocumentType.FEATURES);
+   SPEC_FILES.put("Overview.md",FoamDocumentType.OVERVIEW);
+   SPEC_FILES.put("Architecture.md",FoamDocumentType.ARCHITECTURE);
+   for (Map.Entry<String,FoamDocumentType> ent : SPEC_FILES.entrySet()) {
+      SPEC_TYPES.put(ent.getValue(),ent.getKey());
+    }
+}
 
 
 /********************************************************************************/

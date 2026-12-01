@@ -243,6 +243,7 @@ private void outputStatus(File file,IvyXmlWriter xw) throws FoamException
       boolean preserve) 
    throws FoamException
 {
+   FoamProjectManager pm = foam_main.getProjectManager();
    FoamDocumentManager dm = foam_main.getDocumentManager();
    FoamLLMManager llmer = foam_main.getLLMManager();
    String cmdname = source.toString() + "-" + target.toString();
@@ -262,10 +263,16 @@ private void outputStatus(File file,IvyXmlWriter xw) throws FoamException
     }
    prompt = FilmExpander.expand(prompt,context);
    
-   llmer.sendQuery(prompt);
-   // sendLimbaMessage(ASKLIMBA,prompt,...)
-   // parse output & update specification
-   
+   Element rslt = llmer.sendQuery(prompt);
+   File file = null;
+   String cnts = null;
+   String nm = SPEC_TYPES.get(target);
+   if (nm !=  null) {
+      File specdir = pm.getSpecificationDirectory();
+      file = new File(specdir,nm);
+      cnts = IvyXml.getTextElement(rslt,"RESPONSE");
+      dm.updateDocument(file.getPath(),cnts);
+    }
 }
 
 

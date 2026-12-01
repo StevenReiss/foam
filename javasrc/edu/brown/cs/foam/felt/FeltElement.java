@@ -41,6 +41,7 @@ class FeltElement implements FoamElement, FeltConstants
 /********************************************************************************/
 
 private String          element_name;
+private String          long_name;
 private FoamElementType element_type;
 private String          element_content;
 private FeltElement     element_parent;
@@ -59,6 +60,7 @@ private int             end_line;
 FeltElement(String name,FoamElementType type,FeltElement parent)
 {
    element_name = name;
+   long_name = name;
    element_type = type;
    element_content = "";
    element_parent = parent;
@@ -85,6 +87,15 @@ FeltElement(String name,FoamElementType type,FeltElement parent)
 {
    element_name = name;
 }
+
+
+@Override public String getLongName()           { return long_name; }
+@Override public void setLongName(String name)
+{
+   long_name = name;
+}
+
+
 
 
 
@@ -133,6 +144,7 @@ void append(String cnt)
     }
    return new ArrayList<>(element_children);
 }
+
 @Override public void setChildren(List<FoamElement> chld)
 {
    element_children = new ArrayList<>();
@@ -140,6 +152,7 @@ void append(String cnt)
       element_children.add((FeltElement) fe);
     }
 }
+
 void addChild(FeltElement fe) {
    if (element_children == null) {
       element_children = new ArrayList<>();

@@ -1,4 +1,4 @@
-<PROMPTS>
+<PROMPTS>											    O
    <PROMPT><![CDATA[
      You are an expert Java programmer with a strong knowledge of Java systems, design,
      and requirements specifications.  You are tasked with helping to specify, design,
@@ -6,7 +6,7 @@
      needed, what should be changed, and what the system should do.
    ]]></PROMPT>
 
-   <PROMPT COMMAND='DESCRIPTION-REQUIREMENTS><![CDATA[
+   <PROMPT COMMAND='DESCRIPTION-REQUIREMENTS'><![CDATA[
      Your task is to take a description of a system that to be built and create
      a hierachical, semi-formal set of requirement specifications for that system.
      You should identify the major components of the system and the various features that
@@ -17,34 +17,96 @@
      specifications can later be checked against the eventual system.  The hierarchical
      specification should be in outline (I.A.1.a) form.
 
-     As part of the requirements, please provide a section that detials what
-     additional information is required in order to be able to eventually generate
-     code from the requirements.  Pay particular attention to implementation details
-     that will need to be understood to do the implementaiton or that might affect
+     As part of the requirements, you must provide a section that details what
+     additional information is required in order to eventually generate
+     code from the requirements.  Pay include any implementation details
+     that you will need to be understood to do the implementaiton or that might affect
      the eventual design.
 
      You should make sure that all information in the description is included in the
      requirements specification as it will be used later for developing the system.
 
      The system description is :
-```
 	$SOURCE
-```
 
      $?TARGET
     Where possible, you should attempt to preserve the original reqruiements,
-    isolating any changes as much as possible.	The original requuremets are:
-```
+    isolating any changes as much as possible.	The original requirements are:
      $TARGET
-     $/
+    $/
 
-
-    ??DIFFS
+    $?DIFFS
     The changes that were made in the original description (which was used to
     generate the original requirements are:
-```
-    $IOFFS
+     $DIFFS
     $/
    ]]></PROMPT>
-</PROMPTS>
 
+   <PROMPT COMMAND='REQUIREMENTS-DESIGN'><![CDATA[
+     Your task is to develop a design specification for a system that is to be built.
+     The design specification should include enough information so that it can be used
+     to generate code.	At the same time it should be understandable to a senior
+     developer so that they can validate and approve the system before the code is
+     actually generated.
+
+     The design specification should consist of two parts.  First it should contain
+     an overview describing the purpose and extent of the software system.  This
+     should be in markdown format.
+
+     Second it should
+     include a description of the software architecture to be used in building the system.
+     This should include a set of communicating software commonents, each of which has a
+     fixed interface consisting of a set of entry points.  These entries can have
+     parameters and return values; they can be synchronous or asynchronous.  The entries
+     should be documented to describe the parameters, the return values, any assumptions
+     made, and their behavior on potential errors (e.g., exceptions).  The documentation
+     should be complete enough so that each entry or set of entries can be validated or
+     verified and code can be generated for it.  This means that it should describe
+     what the function does, why it is used, and what effects it might have.  These
+     descriptions should be as complete as possible.
+     Note that the entries need not be function calls, but can be message-based,
+     html-based (e.g., RESTful), RPC-based, etc. The entry points should be described
+     in Java notation (e.g. as a Java interface) with complete JavaDoc.  The JavaDoc
+     should be sufficient so that you would be able to generate appropriate code.  It
+     should have sufficient information to generate test cases from the descritption.
+     It should also provide criteria for knowing if the eventual implementation of
+     the routine is correct or not. Asynchronous
+     entry points should include appropriate callback interfaces.  You should generate
+     Java Interfaces, not classes and not implementations.  (Classes may be generated
+     for Exceptions; Enum types can also be generated.) Do not generate method code or
+     field definintions.
+
+     Be sure to include both parts of the design specification in your response.
+
+     For the Java code, note: $(STYLE)
+
+     The generated output should include explicit links.  That is, each entry point
+     generated should refer to the requirements specification items that it is meant
+     to satisfy (multiple items are possible).
+
+     All this information should be included
+     in the JavaDoc for the entry point or as parenthetical information for the
+     feature.
+
+     For completeness, You should ensure that each functional requirement is linked
+     to by some entry point in the design specification.
+
+     Make sure there is an interface defined for each core \omponent.
+
+     The system description is :
+	$SOURCE
+
+     $?TARGET
+    Where possible, you should attempt to preserve the original design
+    isolating any changes as much as possible.	The original design is:
+     $TARGET
+    $/
+
+    $?DIFFS
+    The changes that were made in the original description (which was used to
+    generate the original requirements are:
+     $DIFFS
+    $/
+   ]]></PROMPT>
+
+</PROMPTS>

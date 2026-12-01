@@ -25,6 +25,7 @@ package edu.brown.cs.foam.fide;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.FileWriter;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -191,14 +192,19 @@ private void setupDirectory(String name,File dirf,boolean init)
 
    for (String s : FOAM_PROJECT_DIRS) {
       File f1 = dirf;
-      for (String f : s.split("/")) {
-         File f2 = new File(f1,f);
-         if (!f2.exists() || !f2.isDirectory()) {
-            if (!f2.mkdirs()) {
-               throw new FoamException("Can't create project subdirectory " + f2);
-             }
+      
+      File f2 = new File(f1,s);
+      if (!f2.exists() || !f2.isDirectory()) {
+         if (!f2.mkdirs()) {
+            throw new FoamException("Can't create project subdirectory " + f2);
           }
-         f1 = f2;
+       }
+      File f3 = new File(f2,MODIFIED_NAME);
+      try (FileWriter fw = new FileWriter(f3)) {
+         fw.write(System.currentTimeMillis() + "\n");
+       }
+      catch (IOException e) { 
+         IvyLog.logE("FIDE","Problem writing modified file",e);
        }
     }
    

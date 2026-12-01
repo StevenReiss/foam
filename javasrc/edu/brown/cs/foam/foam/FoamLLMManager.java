@@ -79,6 +79,17 @@ void setModel(String mdl) throws FoamException;
  **/
 String getPrompt(String cmd) throws FoamException;
 
+
+/** 
+ * Terminate limba
+ **/
+void terminate();
+
+/**
+ * Set Java style
+ **/
+void setStyle(String style);
+
 }       // end of interface FoamLimbaManager
 
 

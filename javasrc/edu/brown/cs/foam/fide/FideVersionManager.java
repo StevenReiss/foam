@@ -174,9 +174,12 @@ private void startGitRepo() throws FoamException
       throw new FoamException("Git commit failed");
     }
    GitCommand cmd4 = new GitCommand("tag -a v1.0 -m 'Initial commit'");
+  
    if (cmd4.getStatus() != 0) {
       throw new FoamException("Git tag failed");
     }
+   
+   findVersions();
 }
 
 
@@ -222,6 +225,7 @@ private void findVersions()
          version_map.put(rev,vi);
          version_map.put(srev,vi);
          if (tag != null) version_map.put(tag,vi);
+         if (head != null && head.equals(rev)) current_version = vi;
          
          if (prior != null) priormap.put(rev,prior);
          last = vi;
@@ -271,7 +275,10 @@ private void findVersions()
 
 @Override public String commit(String tag0) throws FoamException
 {
-   String oldtag = current_version.getTag();
+   String oldtag = null;
+   if (current_version != null) {
+      oldtag = current_version.getTag();
+    }
    String chngs = getChanges();
    if (chngs == null || chngs.isBlank()) {
       // nothing changed
@@ -304,7 +311,7 @@ private void findVersions()
       IvyLog.logE("FIDE","Unexpected exception reading string",e);
     }
    
-   GitCommand cmd2 = new GitCommand("commit -a");
+   GitCommand cmd2 = new GitCommand("commit -a -m 'save changes'");
    if (cmd2.getStatus() != 0) {
       throw new FoamException("git commit failed");
     }
@@ -317,14 +324,24 @@ private void findVersions()
    if (cmd3.getStatus() != 0) {
       throw new FoamException("Git tag failed");
     }
-   current_version.setTag(tag);
+   
+   
+   GitCommand cmd4 = new GitCommand("show --no-patch --format='" + GIT_PRIOR_FORMAT + "");
+   String vinfo = cmd4.getContent();
+   String [] ldata = vinfo.split("\t",4);
+   int idx = 0;  
+   String rev = ldata[idx++];
+   String srev = ldata[idx++];
+   VersionInfo nvi = new VersionInfo(rev,srev,
+         current_version,null,tag);
+   current_version = nvi;
       
    return null;
 }
 
 private String getChanges() throws FoamException
 {
-   GitCommand cmd = new GitCommand("status --porcelain");
+   GitCommand cmd = new GitCommand("status -u --porcelain");
    if (cmd.getStatus() != 0) {
       throw new FoamException("Git status failed");
     }
@@ -406,7 +423,7 @@ private String computeNextVersion(String prev)
 @Override public List<String> getAvailableVersions()
 {
    List<VersionInfo> versions = new ArrayList<>();
-   for (VersionInfo vi = current_version; vi != null; vi.getNextVersion()) {
+   for (VersionInfo vi = current_version; vi != null; vi = vi.getNextVersion()) {
       versions.add(0,vi);
     }
    if (current_version != null) {

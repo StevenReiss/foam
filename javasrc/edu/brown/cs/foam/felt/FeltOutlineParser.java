@@ -48,9 +48,13 @@ class FeltOutlineParser implements FeltConstants
 
 private Path            for_file;
 
-private static final Pattern OUTLINE_ITEM_PATTERN = Pattern.compile(
-      "^\\s*(?:[-*+]\\s+)?([A-Za-z0-9]+(?:\\.[A-Za-z0-9]+)*)[.)]\\s+(.*)$"
-);
+// Matches headings: ## I. OVERVIEW AND SCOPE  OR  ### I.A. System Purpose
+private static final Pattern HEADING_PATTERN =
+   Pattern.compile("^(#{1,6})\\s+(?:([IVXLCDM]+(?:\\.[A-Za-z0-9]+)*)\\.?\\s+)?(.*)$");
+
+// Matches bullets with optional bold ID: - **I.A.1.** Text  OR  - Regular sub-bullet
+private static final Pattern BULLET_PATTERN =
+   Pattern.compile("^[-*+]\\s+(?:\\*\\*([^*]+?)\\.?\\*\\*\\s+)?(.*)$");
 
 
 
@@ -83,7 +87,7 @@ FeltElement parse()
       return null;
     }
    Deque<FeltElement> stack = new ArrayDeque<>();
-   Map<FeltElement,Integer> levels = new HashMap<>();
+   Map<FeltElement,Integer> depthmap = new HashMap<>();
    
    String enm = for_file.getFileName().toString();
    int idx = enm.indexOf(".");
@@ -91,36 +95,85 @@ FeltElement parse()
    FeltElement root = new FeltElement(enm,
          FoamElementType.DOCUMENT,null);
    root.setFile(for_file.toFile());
-   levels.put(root,0);
+   depthmap.put(root,0);
    stack.push(root);
-   FeltElement current = null;
+   FeltElement lastnode = null;
+   boolean incodeblock = false;
   
    int lno = 0;
    for (String line : lines) {
       ++lno;
       if (line.isBlank()) continue;
-      Matcher matcher = OUTLINE_ITEM_PATTERN.matcher(line);
-      if (matcher.matches()) {
-         String marker = matcher.group(1);
-         String text = matcher.group(2).trim();
-         int level = marker.split("\\.").length;
-         while (!stack.isEmpty() && levels.get(stack.peek()) >= level) {
+      String trimmed = line.trim();
+      if (trimmed.startsWith("```")) {
+         incodeblock = !incodeblock;
+         if (lastnode != null) {
+            lastnode.append(line);
+          }
+         continue;
+       }
+      else if (incodeblock) {
+         if (lastnode !=  null) {
+            lastnode.append(line);
+          }
+         continue;
+       }
+      Matcher headingMatcher = HEADING_PATTERN.matcher(trimmed);
+      if (headingMatcher.matches()) {
+         int depth = headingMatcher.group(1).length();
+         String id = "";
+         if (headingMatcher.group(2) != null) {
+            id = headingMatcher.group(2).trim();
+          }
+         String text = headingMatcher.group(3).trim();
+         while (depthmap.get(stack.peek()) >= depth) {
             stack.pop();
           }
-         if (current != null && current != root) {
-            current.setEndLine(lno);
+         if (lastnode != null && lastnode != root) {
+            lastnode.setEndLine(lno);
           }
          FeltElement par = stack.peek();
-         FeltElement elt = new FeltElement(marker,
+         FeltElement current = new FeltElement(id,
                FoamElementType.OUTLINE_PORTION,par);
-         elt.setContent(text.trim());
-         elt.setStartLine(lno);
-         levels.put(elt,level);
-         stack.push(elt);
-         current = elt;
+         current.setLongName(text);
+         depthmap.put(current,depth);
+         current.setStartLine(lno);
+         par.addChild(current);
+         stack.push(current);
+         lastnode = current;
+         continue;
        }
-      else if (current != null) {
-         current.appendLine(line);
+      
+      String normalized = line.replace("\t", "        ");
+      int indent = 0;
+      while (indent < normalized.length() && normalized.charAt(indent) == ' ') {
+         indent++;
+       }
+      String content = normalized.substring(indent);
+      Matcher bulletMatcher = BULLET_PATTERN.matcher(content);
+      if (bulletMatcher.matches()) {
+         String id = bulletMatcher.group(1) != null ? bulletMatcher.group(1).trim() : "";
+         String text = bulletMatcher.group(2).trim();
+         
+         // Offset bullet depth by 100 so bullets always nest under headings (depths 1-6)
+         int depth = 100 + indent;
+         
+         while (depthmap.get(stack.peek()) >= depth) {
+            stack.pop();
+          }
+         FeltElement par = stack.peek();
+         FeltElement current = new FeltElement(id,
+               FoamElementType.OUTLINE_PORTION,par);
+         depthmap.put(current,depth);
+         current.setLongName(text);
+         par.addChild(current);
+         stack.push(current);
+         lastnode = current;
+         continue;
+       }
+     
+      if (lastnode != null) {
+         lastnode.appendLine(trimmed);
        }
     }
    

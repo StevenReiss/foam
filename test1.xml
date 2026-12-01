@@ -2,6 +2,13 @@
 
 <FOAM DO='CREATE' PROJECT='/home/spr/home/trial.spec' NAME='trial' REMOVE='true' />
 
+<LIMBA DO='STYLE'><STYLE>Do not use on-demand imports.
+Do not use on-demand static imports.
+Do not use anonymous classes.
+Do not use lambdas.
+Place right brace on a separate line.</STYLE></LIMBA>
+
+
 <FOAM DO='PROJECT' PROJECT='/home/spr/home/trial.spec' />
 
 <FOAM DO='SHELL' >
@@ -12,16 +19,44 @@
 <FOAM DO='SETMODEL' MODEL='qwen3-coder:latest' />
 
 <FOAM DO='EDITED' FILE='Description.md' />
-<FOAM DO='SETVERSION' VERSION='INITIAL' />
+<FOAM DO='COMMIT' VERSION='INITIAL' />
 
 <FOAM DO='UPDATE' SOURCE='DESCRIPTION' TARGET='REQUIREMENTS' />
 <FOAM DO='UPDATE' SOURCE='REQUIREMENTS' TARGET='DESIGN' />
 
-<FOAM DO='SETVERSION' />
+<FOAM DO='COMMIT' />
 
 <FOAM DO='HIERARCHY' />
 <FOAM DO='VERSIONS' />
 <FOAM DO='EXIT' />
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

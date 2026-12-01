@@ -33,6 +33,9 @@
 
 package edu.brown.cs.foam.foam;
 
+import java.util.HashMap;
+import java.util.Map;
+
 public interface FoamConstants {
 
 enum FoamDocumentType {
@@ -83,6 +86,7 @@ enum FoamCommandType {
    SHELL,
    VERSIONS,
    SETMODEL,
+   STYLE,
 }
 
 enum FoamLinkType {
@@ -111,6 +115,15 @@ String [] FOAM_PROJECT_DIRS = {
       "userinterfaces",
       "lib",
 };
+
+
+Map<String,FoamDocumentType> SPEC_FILES = new HashMap<>();
+Map<FoamDocumentType,String> SPEC_TYPES = new HashMap<>();
+      
+
+
+String MODIFIED_NAME = ".modified";
+
 
 
 }

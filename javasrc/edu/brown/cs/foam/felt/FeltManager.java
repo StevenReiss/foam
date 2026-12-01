@@ -104,16 +104,10 @@ private void loadProject()
       File f2 = project_manager.getSpecificationDirectory();
       if (f2.exists() && f2.isDirectory()) {
          for (File fx : f2.listFiles()) {
-            FoamDocumentType fdt = null;
             String nm = fx.getName();
+            FoamDocumentType fdt = SPEC_FILES.get(nm);
             int idx1 = nm.lastIndexOf(".");
             if (idx1 > 0) nm = nm.substring(0,idx1);
-            nm = nm.toUpperCase();
-            if (nm.equals("DESCRIPTION")) fdt = FoamDocumentType.DESCRIPTION;
-            else if (nm.equals("REQUIREMENTS")) fdt = FoamDocumentType.REQUIREMENTS;
-            else if (nm.equals("FEATURES")) fdt = FoamDocumentType.FEATURES;
-            else if (nm.equals("OVERVIEW")) fdt = FoamDocumentType.OVERVIEW;
-            else if (nm.equals("ARCHITECTURE")) fdt = FoamDocumentType.ARCHITECTURE;
             if (fdt != null) {
                DocumentInfo di = new DocumentInfo(fx,fdt);
                document_map.put(fx,di);
@@ -128,21 +122,25 @@ private void loadProject()
             document_map.put(fx,di);
           }
        }
+      else f3.mkdir();
       File f4 = project_manager.getUIDirectory();
       if (f4.exists() && f4.isDirectory()) {
          DocumentInfo di = new DocumentInfo(f4,FoamDocumentType.USER_INTERFACE);
          document_map.put(f4,di);
        }
+      else f4.mkdir();
       File f5 = project_manager.getDesignDirectory();
       if (f5.exists() && f5.isDirectory()) {
          DocumentInfo di = new DocumentInfo(f5,FoamDocumentType.DESIGN);
          document_map.put(f5,di);
        }
+      else f5.mkdir();
       File f6 = project_manager.getTestsDirectory();
       if (f6.exists() && f6.isDirectory()) {
          DocumentInfo di = new DocumentInfo(f6,FoamDocumentType.TEST_CASE);
          document_map.put(f6,di);
        }
+      else f6.mkdir();
     }
    catch (FoamException e) {
       return;           // no project yet
@@ -171,6 +169,7 @@ private void loadProject()
    // parse the document if opened the first time
    switch (di.getType()) {
       case ARCHITECTURE :
+      case DESCRIPTION :
       case OVERVIEW :
       case SCENARIO :
          FeltSectionParser sectpar = new FeltSectionParser(di.getFile());
@@ -184,7 +183,6 @@ private void loadProject()
          root = new FeltElement(enm,FoamElementType.DOCUMENT,null);
          root.setFile(file);
          break;
-      case DESCRIPTION :
       case FEATURES :
       case REQUIREMENTS :
          FeltOutlineParser outpar = new FeltOutlineParser(di.getFile());
@@ -224,8 +222,10 @@ private void loadProject()
                 }
              }
           }
+         break;
       default :
-         throw new FoamException("Can't find root element for document type");
+         throw new FoamException("Can't find root element for document type " +
+               di.getType());
     }
    di.setRootElement(root);
    
@@ -320,29 +320,54 @@ private void loadProject()
    if (filename == null) {
       throw new FoamException("File must be specified on updateDocument");
     }
+   
    File file = getDocumentPath(filename);
    DocumentInfo di = document_map.get(file);
    if (di == null) {
-      throw new FoamException("File is not known to the system");
+      di = setupFile(file);
+      if (di == null) {     
+         throw new FoamException("File " + file + 
+               " is not known to the system");
+       }
     }
    
    if (!file.isDirectory()) {
-      if (!file.isDirectory() && content == null) {
+      if (content == null) {
          di.getFile().delete();
          document_map.remove(file);
          return;
        }
       
       if (!content.endsWith("\n")) content += "\n";
-      try (FileWriter fw = new FileWriter(filename)) {
+      try (FileWriter fw = new FileWriter(di.getFile())) {
          fw.write(content);
        }
       catch (IOException e) {
          IvyLog.logE("FELT","Problem updating file",e);
        }
     }
+   else {
+      File f1 = new File(file,MODIFIED_NAME);
+      try (FileWriter fw = new FileWriter(f1)) {
+         fw.write(System.currentTimeMillis() + "\n");
+       }
+      catch (IOException e) {
+         IvyLog.logE("FELT","Problem updating modified time",e);
+       }
+    }
    
    di.setRootElement(null);
+}
+
+
+private DocumentInfo setupFile(File f)
+{
+   FoamDocumentType typ = SPEC_FILES.get(f.getName());
+   if (typ == null) return null;
+   DocumentInfo di = new DocumentInfo(f,typ);
+   document_map.put(f,di);
+   
+   return di;
 }
 
 
@@ -374,7 +399,7 @@ private void loadProject()
     }
    
    File f3 = findDocumentFile(root,f1);
-   if (f3 == null || !f3.exists()) {
+   if (f3 == null) {
       throw new FoamException("File " + file + " not found");
     }
    
@@ -390,16 +415,25 @@ private File findDocumentFile(File root,File given)
    if (document_map.get(f2) != null) return f2;
    
    File par = given.getParentFile();
-   if (par != null) {
+   if (par != null && !par.getName().equals("specification")) {
       File f1 = findDocumentFile(root,par);
       if (f1 != null) return f1;
     }
   
    String top = null;
    for (File par1 = given; par1 != null; par1 = par1.getParentFile()) {
-      if (root.equals(par1.getParentFile())) top = par1.getName();
+      if (par1.getParentFile() == null) top = par1.getName();
     }
    String nm = given.getName();
+   FoamDocumentType fdt = SPEC_FILES.get(nm);
+   if (fdt != null && top == null || 
+         top.equals("specification") ||
+         top.equals(nm)) {
+      File f6 = new File(root,"specification");
+      File f7 = new File(f6,nm);
+      return f7;
+    }
+   
    for (String s : FOAM_PROJECT_DIRS) {
       if (top == null || top.equals(s)) {
          File f4 = new File(root,s);
@@ -508,7 +542,7 @@ private void getAllElements(FoamElement fe,FoamElementType typ,
             getAllElements(root,typ,rslt);
           }
          catch (FoamException e) {
-            IvyLog.logE("FELT","Problem getting document root");
+            IvyLog.logE("FELT","Problem getting document root",e);
           }
        }
       return;
@@ -518,6 +552,7 @@ private void getAllElements(FoamElement fe,FoamElementType typ,
       if (fe.getParent() != null) rslt.add(fe);
       else if (!fe.getChildren().isEmpty()) rslt.add(fe);
       else if (typ == FoamElementType.DOCUMENT) rslt.add(fe);
+      else if (typ == null) rslt.add(fe);
     }
    for (FoamElement ce : fe.getChildren()) {
       getAllElements(ce,typ,rslt);
@@ -584,7 +619,7 @@ private void appendText(DocumentInfo di,StringBuffer buf)
 /*                                                                              */
 /********************************************************************************/
 
-private static class DocumentInfo {
+private static class DocumentInfo implements Comparable<DocumentInfo> {
 
    private FeltElement document_root;
    private FoamDocumentType document_type;
@@ -601,6 +636,10 @@ private static class DocumentInfo {
    FeltElement getRootElement()                 { return document_root; }
    
    void setRootElement(FeltElement fe)          { document_root = fe; }
+   
+   @Override public int compareTo(DocumentInfo di) {
+      return document_file.getPath().compareTo(di.document_file.getPath());
+    }
    
 }       // end of inner class DocumentInfo
 
