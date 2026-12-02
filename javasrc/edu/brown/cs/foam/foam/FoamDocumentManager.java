@@ -155,6 +155,13 @@ Collection<File> getAllDocuments();
  **/
 String getSpecificationText(FoamDocumentType type);
 
+
+/**
+ * Parse into sections
+ **/
+FoamElement parseIntoSections(File f);
+FoamElement parseIntoSections(String name,String cnts);
+
 }       // end of interface FoamDocumentManager
 
 

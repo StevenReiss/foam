@@ -27,12 +27,17 @@ import edu.brown.cs.ivy.file.IvyLog;
 import edu.brown.cs.ivy.xml.IvyXml;
 import edu.brown.cs.ivy.xml.IvyXmlWriter;
 
+import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileWriter;
 import java.io.IOException;
+import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.w3c.dom.Element;
 
@@ -59,6 +64,10 @@ public class FspecManager implements FoamSyncManager, FoamChecker, FspecConstant
 private FideSystem      foam_main;
 private File            status_file;
 private Map<File,DocumentStatus> document_map;
+
+private static final Pattern TYPE_PAT = Pattern.compile(
+      "(class|interface|enum)\\s+(\\p{Alpha}\\w*)\\s*(\\{|extends|implements)"
+);
 
 
 
@@ -218,11 +227,13 @@ private void outputStatus(File file,IvyXmlWriter xw) throws FoamException
 
 @Override public void noteEdited(String file) throws FoamException
 {
+   IvyLog.logD("FSPEC","Note " + file + " edited");
+   
    FoamDocumentManager dm = foam_main.getDocumentManager();
    File df = dm.getDocumentPath(file);
    DocumentStatus ds = document_map.get(df);
    if (ds == null) {
-      // file added:
+      IvyLog.logD("FSPEC","File added for syncing");
       ds = new DocumentStatus(df);
       document_map.put(df,ds);
     }
@@ -230,6 +241,8 @@ private void outputStatus(File file,IvyXmlWriter xw) throws FoamException
    // now update status of all other documents
    saveKnownStatus();
 }
+
+
 
 
 /********************************************************************************/
@@ -243,7 +256,6 @@ private void outputStatus(File file,IvyXmlWriter xw) throws FoamException
       boolean preserve) 
    throws FoamException
 {
-   FoamProjectManager pm = foam_main.getProjectManager();
    FoamDocumentManager dm = foam_main.getDocumentManager();
    FoamLLMManager llmer = foam_main.getLLMManager();
    String cmdname = source.toString() + "-" + target.toString();
@@ -263,20 +275,192 @@ private void outputStatus(File file,IvyXmlWriter xw) throws FoamException
     }
    prompt = FilmExpander.expand(prompt,context);
    
+   File srcfile = getBaseForType(source);   
    Element rslt = llmer.sendQuery(prompt);
-   File file = null;
-   String cnts = null;
-   String nm = SPEC_TYPES.get(target);
-   if (nm !=  null) {
-      File specdir = pm.getSpecificationDirectory();
-      file = new File(specdir,nm);
-      cnts = IvyXml.getTextElement(rslt,"RESPONSE");
-      dm.updateDocument(file.getPath(),cnts);
+   File tgtfile = getBaseForType(target);
+   String cnts = IvyXml.getTextElement(rslt,"RESPONSE");
+   
+   switch (target) {
+      case DESIGN :
+         FoamElement root = dm.parseIntoSections("Design",cnts);
+         if (root.getChildren().size() == 1) {
+            root = root.getChildren().get(0);
+          }
+         for (FoamElement child : root.getChildren()) {
+            String nm = child.getLongName();
+            if (nm.toUpperCase().contains("ARCHITECTURE")) {
+               File f1 = getBaseForType(FoamDocumentType.ARCHITECTURE);
+               dm.updateDocument(f1.getPath(),child.getContent());
+               updateFrom(srcfile,f1);
+             }
+            else if (nm.toUpperCase().contains("OVERVIEW")) {
+               File f1 = getBaseForType(FoamDocumentType.OVERVIEW);
+               dm.updateDocument(f1.getPath(),child.getContent());
+               updateFrom(srcfile,f1);
+             }
+            else {
+               Map<String,String> code = getCode(rslt);
+               IvyLog.logD("FSPEC","Parsed design " + code);
+               for (Map.Entry<String,String> ent : code.entrySet()) {
+                  String fnm = ent.getKey();
+                  if (fnm.equals("*")) {
+                     fnm = "compile.java";
+                   }
+                  File f1 = new File(tgtfile,fnm);
+                  try (FileWriter fw = new FileWriter(f1)) {
+                     fw.write(ent.getValue());
+                   }
+                  catch (IOException e) {
+                     IvyLog.logE("FSPEC","Problem writing code file",e);
+                   }
+                }
+             }
+          }
+         break;
+      case REQUIREMENTS :
+      case DESCRIPTION :
+      case FEATURES :
+      case OVERVIEW :
+      case ARCHITECTURE :
+         dm.updateDocument(tgtfile.getPath(),cnts);
+         updateFrom(srcfile,tgtfile);
+         break;
+      case LIBRARY :
+      case RESOURCE :
+      case TEST_CASE :
+      case SCENARIO :
+      case USER_INTERFACE :
+         break;
     }
 }
 
 
+private void updateFrom(File srcfile,File tgtfile)
+{
+   DocumentStatus fdoc = document_map.get(srcfile);
+   DocumentStatus tdoc = document_map.get(tgtfile);
+   tdoc.noteFrom(fdoc);
+}
 
+
+private File getBaseForType(FoamDocumentType type) throws FoamException
+{
+   
+   FoamProjectManager pm = foam_main.getProjectManager();
+   File proj = new File(pm.getCurrentProjectDirectory());
+   String nm = SPEC_TYPES.get(type);
+   File file = new File(proj,nm);
+   if (!file.exists() || !file.isDirectory()) {
+      File specdir = pm.getSpecificationDirectory();
+      file = new File(specdir,nm);
+    }
+   
+   return file;
+}
+
+
+
+/********************************************************************************/
+/*                                                                              */
+/*      Parsing Java Interface files                                            */
+/*                                                                              */
+/********************************************************************************/
+
+private Map<String,String> getCode(Element xmlresp)
+{
+   Map<String,String> rslt = new HashMap<>();
+   
+   String resp = IvyXml.getTextElement(xmlresp,"RESPONSE");
+   List<String> jcodes = new ArrayList<>();
+   for (Element jelt : IvyXml.children(xmlresp,"JAVA")) {
+      jcodes.add(IvyXml.getText(jelt));
+    }
+   if (jcodes == null || jcodes.isEmpty()) return null;
+   String prefix = getPrefix(resp);
+   StringBuffer code = new StringBuffer();
+   if (prefix != null) {
+      code.append(prefix);
+    }
+   code.append("package edu.brown.limba.generated;\n\n");
+   code.append("import java.util.*;\n");
+   code.append("import java.io.*;\n");
+   
+   for (String jc : jcodes) {
+      String nm = "";
+      code.append("\n\n");
+      int idx = jc.indexOf("{");
+      boolean embed = true;
+      if (idx > 0) {
+         Matcher m = TYPE_PAT.matcher(jc);
+         if (m.find()) {
+            if (m.start() < idx) {
+               nm = m.group(2);
+               embed = false;
+             }
+          }
+         if (nm != null && !nm.isBlank()) {
+            String fnm = nm + ".java";
+            rslt.put(fnm,jc);
+          }
+       }
+      if (embed) {
+         IvyLog.logD("FSPEC","Code skipped: " + jc);
+       }
+      else {
+         jc = jc.replace("##","//");
+//       jc = jc.replaceAll("^\\*\\* ","//*");
+         code.append(jc);
+       }
+    }
+   
+   rslt.put("*",code.toString());
+   
+   return rslt;
+}
+
+
+
+private String getPrefix(String resp)
+{
+   StringBuffer buf = new StringBuffer();
+   buf.append("/**\n");
+   
+   try (BufferedReader br = new BufferedReader(new StringReader(resp))) {
+      boolean incode = false;
+      for ( ; ; ) {
+         String line = br.readLine();
+         if (line == null) break;
+         if (line.startsWith("```")) {
+            if (incode) {
+               incode = false;
+               continue;
+             }  
+            else {
+               incode = true;
+               continue;
+             }
+          }
+         else if (!incode) {
+            line = line.replace("*/","@/");
+            buf.append(" * " + line + "\n");
+          }
+       }
+    }
+   catch (IOException e) {
+      IvyLog.logE("SPECER","Unexpected I/O exception",e);
+    }
+   
+   buf.append(" */\n");
+   
+   return buf.toString();
+}
+
+
+/********************************************************************************/
+/*                                                                              */
+/*      Other calls                                                             */
+/*                                                                              */
+/********************************************************************************/
 
 
 

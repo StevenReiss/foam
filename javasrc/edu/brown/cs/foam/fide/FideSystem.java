@@ -99,6 +99,12 @@ static {
    SPEC_FILES.put("Features.md",FoamDocumentType.FEATURES);
    SPEC_FILES.put("Overview.md",FoamDocumentType.OVERVIEW);
    SPEC_FILES.put("Architecture.md",FoamDocumentType.ARCHITECTURE);
+   SPEC_FILES.put("resources",FoamDocumentType.RESOURCE);
+   SPEC_FILES.put("design",FoamDocumentType.DESIGN);
+   SPEC_FILES.put("tests",FoamDocumentType.TEST_CASE);
+   SPEC_FILES.put("scenarios",FoamDocumentType.SCENARIO);
+   SPEC_FILES.put("userinterfaces",FoamDocumentType.USER_INTERFACE);
+   SPEC_FILES.put("lib",FoamDocumentType.LIBRARY);
    for (Map.Entry<String,FoamDocumentType> ent : SPEC_FILES.entrySet()) {
       SPEC_TYPES.put(ent.getValue(),ent.getKey());
     }

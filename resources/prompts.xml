@@ -49,21 +49,29 @@
      developer so that they can validate and approve the system before the code is
      actually generated.
 
-     The design specification should consist of two parts.  First it should contain
+     The design specification should consist of three sections.  First it should contain
      an overview describing the purpose and extent of the software system.  This
      should be in markdown format.
 
-     Second it should
-     include a description of the software architecture to be used in building the system.
-     This should include a set of communicating software commonents, each of which has a
-     fixed interface consisting of a set of entry points.  These entries can have
+     Second it should include a description of the software architecture to be
+     used in building the system.  This should divide the system into a set of
+     communicating components.	It should describe the purpose of each of the
+     components and the connections between the components.  It should include
+     a justification for why this architecture was chosen.
+
+     The third section should elaboarate on this architecture, defining each of
+     the components in terms of an interface containing a set of entry points.
+     These entries can have
      parameters and return values; they can be synchronous or asynchronous.  The entries
      should be documented to describe the parameters, the return values, any assumptions
      made, and their behavior on potential errors (e.g., exceptions).  The documentation
      should be complete enough so that each entry or set of entries can be validated or
      verified and code can be generated for it.  This means that it should describe
      what the function does, why it is used, and what effects it might have.  These
-     descriptions should be as complete as possible.
+     descriptions should be as complete as possible.  If the operation performed by
+     the entry are complex, the documentation should also describe the operation in
+     terms of pseudo-code.
+
      Note that the entries need not be function calls, but can be message-based,
      html-based (e.g., RESTful), RPC-based, etc. The entry points should be described
      in Java notation (e.g. as a Java interface) with complete JavaDoc.  The JavaDoc
@@ -75,8 +83,6 @@
      Java Interfaces, not classes and not implementations.  (Classes may be generated
      for Exceptions; Enum types can also be generated.) Do not generate method code or
      field definintions.
-
-     Be sure to include both parts of the design specification in your response.
 
      For the Java code, note: $(STYLE)
 

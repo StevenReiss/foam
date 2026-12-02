@@ -22,11 +22,13 @@
 
 package edu.brown.cs.foam.felt;
 
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
+import java.io.StringReader;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
@@ -46,7 +48,8 @@ class FeltSectionParser implements FeltConstants
 /*                                                                              */
 /********************************************************************************/
 
-private Path            for_file;
+private File            for_file;
+private List<String>    content_lines;
 
 private static final Pattern HEADING_PATTERN =
    Pattern.compile("^(#{1,6})\\s+(.*)$");
@@ -62,7 +65,31 @@ private static final Pattern HEADING_PATTERN =
 
 FeltSectionParser(File f)
 {
-   for_file = f.toPath();
+   for_file = f;
+   try {
+      content_lines = Files.readAllLines(for_file.toPath());
+    }
+   catch (IOException e) {
+      IvyLog.logE("FELT","Problem reading outline file ",e);
+      content_lines = null;
+    } 
+}
+
+FeltSectionParser(String name,String cnts)
+{
+   for_file = new File(name);
+   BufferedReader br = new BufferedReader(new StringReader(cnts));
+   content_lines = new ArrayList<>();
+   for ( ; ; ) {
+      try {
+         String ln = br.readLine();
+         if (ln == null) break;
+         content_lines.add(ln);
+       }
+      catch (IOException e) {
+         IvyLog.logE("FELT","Problem reading string",e);
+       }
+    }
 }
 
 
@@ -75,30 +102,21 @@ FeltSectionParser(File f)
 
 FeltElement parse()
 {
-   List<String> lines;
-   try {
-      lines = Files.readAllLines(for_file);
-    }
-   catch (IOException e) {
-      IvyLog.logE("FELT","Problem reading outline file ",e);
-      return null;
-    } 
-  
    Deque<FeltElement> stack = new ArrayDeque<>();
    Map<FeltElement,Integer> levels = new HashMap<>();
-   String enm = for_file.getFileName().toString();
+   String enm = for_file.getName();
    int idx = enm.indexOf(".");
    if (idx > 0) enm = enm.substring(0,idx); 
    FeltElement root = new FeltElement(enm,
          FoamElementType.DOCUMENT,null);
-   root.setFile(for_file.toFile());
+   root.setFile(for_file);
    levels.put(root,0);
    stack.push(root);
    boolean incode = false;
    FeltElement current = null;
    
    int lno = 0;
-   for (String line : lines) {
+   for (String line : content_lines) {
       ++lno;
       if (line.trim().startsWith("```") || line.trim().startsWith("~~~")) {
          incode = !incode;

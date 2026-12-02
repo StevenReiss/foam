@@ -39,6 +39,7 @@ import edu.brown.cs.foam.foam.FoamDocumentManager;
 import edu.brown.cs.foam.foam.FoamElement;
 import edu.brown.cs.foam.foam.FoamException;
 import edu.brown.cs.foam.foam.FoamProjectManager;
+import edu.brown.cs.foam.foam.FoamSyncManager;
 import edu.brown.cs.ivy.file.IvyFile;
 import edu.brown.cs.ivy.file.IvyLog;
 
@@ -94,7 +95,10 @@ private void loadProject()
 {
    try {
       File f1 = project_manager.getResourcesDirectory();
+      f1.mkdir();
       if (f1.exists() && f1.isDirectory()) {
+         DocumentInfo dir = new DocumentInfo(f1,FoamDocumentType.RESOURCE);
+         document_map.put(f1,dir);
          for (File fx : f1.listFiles()) {
             if (fx.getName().startsWith(".")) continue;
             DocumentInfo di = new DocumentInfo(fx,FoamDocumentType.RESOURCE);
@@ -102,6 +106,7 @@ private void loadProject()
           }
        }
       File f2 = project_manager.getSpecificationDirectory();
+      f2.mkdir();
       if (f2.exists() && f2.isDirectory()) {
          for (File fx : f2.listFiles()) {
             String nm = fx.getName();
@@ -115,32 +120,34 @@ private void loadProject()
           }
        }
       File f3 = project_manager.getLibDirectory();
+      f3.mkdir();
       if (f3.exists() && f3.isDirectory()) {
+         DocumentInfo dil = new DocumentInfo(f3,FoamDocumentType.LIBRARY);
+         document_map.put(f3,dil);
          for (File fx : f3.listFiles()) {
             if (fx.getName().startsWith(".")) continue;
             DocumentInfo di = new DocumentInfo(fx,FoamDocumentType.LIBRARY);
             document_map.put(fx,di);
           }
        }
-      else f3.mkdir();
       File f4 = project_manager.getUIDirectory();
+      f4.mkdir();
       if (f4.exists() && f4.isDirectory()) {
          DocumentInfo di = new DocumentInfo(f4,FoamDocumentType.USER_INTERFACE);
          document_map.put(f4,di);
        }
-      else f4.mkdir();
       File f5 = project_manager.getDesignDirectory();
+      f5.mkdir();
       if (f5.exists() && f5.isDirectory()) {
          DocumentInfo di = new DocumentInfo(f5,FoamDocumentType.DESIGN);
          document_map.put(f5,di);
        }
-      else f5.mkdir();
       File f6 = project_manager.getTestsDirectory();
+      f6.mkdir();
       if (f6.exists() && f6.isDirectory()) {
          DocumentInfo di = new DocumentInfo(f6,FoamDocumentType.TEST_CASE);
          document_map.put(f6,di);
        }
-      else f6.mkdir();
     }
    catch (FoamException e) {
       return;           // no project yet
@@ -231,6 +238,8 @@ private void loadProject()
    
    return root;
 }
+
+
 
 @Override public void addCommentsFromLLM(String file)
    throws FoamException
@@ -357,6 +366,9 @@ private void loadProject()
     }
    
    di.setRootElement(null);
+   
+   FoamSyncManager sm = foam_main.getSpecManager();
+   sm.noteEdited(file.getPath());
 }
 
 
@@ -370,6 +382,28 @@ private DocumentInfo setupFile(File f)
    return di;
 }
 
+
+
+/********************************************************************************/
+/*                                                                              */
+/*      Parsing methods                                                         */
+/*                                                                              */
+/********************************************************************************/
+
+@Override public FeltElement parseIntoSections(File f)
+{
+   FeltSectionParser sectpar = new FeltSectionParser(f);
+   FeltElement root = sectpar.parse();  // outline document
+   return root;
+}
+
+
+@Override public FeltElement parseIntoSections(String name,String cnts)
+{
+   FeltSectionParser sectpar = new FeltSectionParser(name,cnts);
+   FeltElement root = sectpar.parse();  // outline document
+   return root;
+}
 
 
 /********************************************************************************/
