@@ -47,7 +47,7 @@
   <target name='all' depends='setup,compile,jar' />
 
   <target name='compile' depends='setup'>
-     <javac srcdir='.' destdir='${FOAM}/java' debug='on' deprecation='on'
+     <javac srcdir='./javasrc' destdir='${FOAM}/java' debug='on' deprecation='on'
 		target='22' source='22'
 		includeantruntime='false'>
 	<classpath refid='spr.classpath' />

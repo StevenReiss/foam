@@ -536,62 +536,25 @@ private File checkFile(File dir,String name)
 /*                                                                              */
 /********************************************************************************/
 
-@Override public List<FoamElement> identifyElements(String file,FoamElementType typ)
+@Override public List<FoamElement> findRootElements()
          throws FoamException
 {
-   FoamElement root = null;
-   if (file != null && !file.isBlank()) {
-      root = getRootElement(file);
-      String [] hier = file.split("\\.");
-      for (int i = 1; i < hier.length; ++i) {
-         String enm = hier[i].trim();
-         boolean fnd = false;
-         for (FoamElement ce : root.getChildren()) {
-            if (ce.getName().equals(enm)) {
-               root = ce;
-               fnd = true;
-               break;
-             }
-          }
-         if (!fnd) break;
-       }
-    }
-   
    List<FoamElement> rslt = new ArrayList<>();
-   getAllElements(root,typ,rslt);
+   Set<DocumentInfo> alldocs = new TreeSet<>();
+   alldocs.addAll(document_map.values());
+   for (DocumentInfo di : alldocs) {
+      try {
+         String fnm = di.getFile().getAbsolutePath();
+         FoamElement root = getRootElement(fnm);
+         rslt.add(root);
+       }
+      catch (FoamException e) {
+         IvyLog.logE("FELT","Problem getting document root",e);
+       }
+    } 
    return rslt;
 }
 
-
-private void getAllElements(FoamElement fe,FoamElementType typ,
-      List<FoamElement> rslt) 
-{
-   if (fe == null) {
-      Set<DocumentInfo> alldocs = new TreeSet<>();
-      alldocs.addAll(document_map.values());
-      for (DocumentInfo di : alldocs) {
-         try {
-            String fnm = di.getFile().getAbsolutePath();
-            FoamElement root = getRootElement(fnm);
-            getAllElements(root,typ,rslt);
-          }
-         catch (FoamException e) {
-            IvyLog.logE("FELT","Problem getting document root",e);
-          }
-       }
-      return;
-    }
-   
-   if (typ == null || typ == fe.getType()) {
-      if (fe.getParent() != null) rslt.add(fe);
-      else if (!fe.getChildren().isEmpty()) rslt.add(fe);
-      else if (typ == FoamElementType.DOCUMENT) rslt.add(fe);
-      else if (typ == null) rslt.add(fe);
-    }
-   for (FoamElement ce : fe.getChildren()) {
-      getAllElements(ce,typ,rslt);
-    }
-}
 
 
 /********************************************************************************/

@@ -144,33 +144,33 @@ FeltElement parse()
          continue;
        }
       
-      String normalized = line.replace("\t", "        ");
-      int indent = 0;
-      while (indent < normalized.length() && normalized.charAt(indent) == ' ') {
-         indent++;
-       }
-      String content = normalized.substring(indent);
-      Matcher bulletMatcher = BULLET_PATTERN.matcher(content);
-      if (bulletMatcher.matches()) {
-         String id = bulletMatcher.group(1) != null ? bulletMatcher.group(1).trim() : "";
-         String text = bulletMatcher.group(2).trim();
-         
+//    String normalized = line.replace("\t", "        ");
+//    int indent = 0;
+//    while (indent < normalized.length() && normalized.charAt(indent) == ' ') {
+//       indent++;
+//     }
+//    String content = normalized.substring(indent);
+//    Matcher bulletMatcher = BULLET_PATTERN.matcher(content);
+//    if (bulletMatcher.matches()) {
+//       String id = bulletMatcher.group(1) != null ? bulletMatcher.group(1).trim() : "";
+//       String text = bulletMatcher.group(2).trim();
+//       
          // Offset bullet depth by 100 so bullets always nest under headings (depths 1-6)
-         int depth = 100 + indent;
-         
-         while (depthmap.get(stack.peek()) >= depth) {
-            stack.pop();
-          }
-         FeltElement par = stack.peek();
-         FeltElement current = new FeltElement(id,
-               FoamElementType.OUTLINE_PORTION,par);
-         depthmap.put(current,depth);
-         current.setLongName(text);
-         par.addChild(current);
-         stack.push(current);
-         lastnode = current;
-         continue;
-       }
+//       int depth = 100 + indent;
+//       
+//       while (depthmap.get(stack.peek()) >= depth) {
+//          stack.pop();
+//        }
+//       FeltElement par = stack.peek();
+//       FeltElement current = new FeltElement(id,
+//             FoamElementType.OUTLINE_PORTION,par);
+//       depthmap.put(current,depth);
+//       current.setLongName(text);
+//       par.addChild(current);
+//       stack.push(current);
+//       lastnode = current;
+//       continue;
+//     }
      
       if (lastnode != null) {
          lastnode.appendLine(trimmed);

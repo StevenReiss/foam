@@ -1,9 +1,9 @@
 <PROMPTS>											    O
    <PROMPT><![CDATA[
      You are an expert Java programmer with a strong knowledge of Java systems, design,
-     and requirements specifications.  You are tasked with helping to specify, design,
-     and evolve complex systems with the help of a designed who will specify what is
-     needed, what should be changed, and what the system should do.
+     user interfaces, and requirements specifications.	You are tasked with helping to
+     specify, design, and evolve complex systems with the help of a designed who will
+     define what is needed, what should be changed, and what the system should do.
    ]]></PROMPT>
 
    <PROMPT COMMAND='DESCRIPTION-REQUIREMENTS'><![CDATA[
@@ -84,7 +84,7 @@
      for Exceptions; Enum types can also be generated.) Do not generate method code or
      field definintions.
 
-     For the Java code, note: $(STYLE)
+     For the Java code, note: $$(STYLE)
 
      The generated output should include explicit links.  That is, each entry point
      generated should refer to the requirements specification items that it is meant
@@ -113,6 +113,93 @@
     generate the original requirements are:
      $DIFFS
     $/
+   ]]></PROMPT>
+
+   <PROMPT COMMAND='ERROR-DESIGN'><![CDATA[
+      That specification is incomplete.  Please address the following issues
+      and regenerate it.  Remember that the output should be Java abstract classes,
+      interfaces, enums and JavaDoc.  Include all the code from the previous
+      specification, augmented as necessary.  The problems are:
+   ]]></PROMPT>
+
+   <PROMPT COMMAND='CHECK-DESIGN'><![CDATA[
+     Given the design specification you just returned, you should evaluate that
+     design and determine if it is complete and consistent.  If you see any missing
+     elements, for example
+     missing types, please add them to the design.  If there are elements that are
+     lacking documentation (i.e., JavaDoc), please add that as well.  Do not provide
+     code for the various entry points, instead provide any code-related information in the
+     associated JavaDoc.  Again, only provide Interfaces and Enums (except for Exceptions).
+     Do not provide any Classes other than exceptions.
+
+     Ensure that each functional specification is covered by at least one
+     entry point.  Ensure that the same task is not performed by multiple
+     entry points.
+
+     Also be sure that the JavaDoc associated with the various entry points has
+     enough information to create appropriate unit tests.
+
+     Recall that for Java code, note: $$(STYLE)
+
+     Please return the complete refined design.
+   ]]></PROMPT>
+
+											
+   <PROMPT COMMAND='DESIGN-SCENARIO'><![CDATA[
+     Given your design specification, you should develop a full scenario describing
+     how the system would operate under normal circumstances.  This should start with
+     a paragraph or two describing the
+     scenario.	It should describe what is happening both externally
+     (e.g. user commands, outside events) and internally (e.g., the sequence of entry point
+     calls).  The purpose is to get a better understanding of how the system will
+     operate and demonstrate that the set of entry points specified is complete
+     and consistent.   It should also demonstrate that the design specification is
+     workable (and correct).
+
+     The scenario should include as many of the entry points as possible to give a
+     more complete view of the system.	It should also include examples of as many
+     of the different types of inputs as possible.
+
+     To make this more understandable, you should document the sequence of inputs,
+     outputs, entry points, and callbacks that are invoked by the system in handling
+     the scenario.
+
+     If possible, please construct a test case representing your scenario.
+
+     $?SOURCE
+     Recall the design specification is:
+	$SOURCE
+     $/
+   ]]></PROMPT>
+
+   <PROMPT COMMAND='REQUIREMENTS-USER_INTERFACE'><![CDATA[
+     Given the following specification, you should design a user interface for the system.
+     You should provide either a image of a proposed interface or at least sketches of
+     that interface.  You can provide multiple designs if that seems appropriate.
+
+     For each design, also provide a detail description of the user interface that
+     can be used by a graphic artist to create a mock up of the design.
+
+     The requirements specification is:
+	$SOURCE
+   ]]></PROMPT>
+
+   <PROMPT COMMAND='REQUIREMENTS-FEATURES'><![CDATA[
+     Given the following specification, please provide a list of program features.
+     these should be given as a hierarchical outline (1.2.3.4).  Each feature should
+     explicitly link back to the requirement items (based on their outline number)
+     that it refers to.
+
+     The requirements specification is:
+	$SOURCE
+   ]]></PROMPT>
+
+   <PROMPT COMMAND='DESIGN-TEST_CASE'><![CDATA[
+      Given your design specification, please provide one or more
+      JUnit system tests.  You should also provide approrpriate unit tests.
+
+     The requirements specification is:
+	$SOURCE
    ]]></PROMPT>
 
 </PROMPTS>

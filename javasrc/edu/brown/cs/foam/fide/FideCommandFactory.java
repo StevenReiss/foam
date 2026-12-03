@@ -383,21 +383,22 @@ private class CommandEdited extends CommandBase {
 private class CommandHierarchy extends CommandBase {
    
    private String file_name;
-   private FoamElementType element_type;
    
    CommandHierarchy(Element xml) {
       super(xml);
       file_name = IvyXml.getAttrString(xml,"NAME");
-      element_type = null;
-      if (IvyXml.getAttrPresent(xml,"TYPE")) {
-         element_type = IvyXml.getAttrEnum(xml,"TYPE",FoamElementType.DOCUMENT);
-       }
     }
    
    @Override public void localProcess(IvyXmlWriter xw) throws FoamException {
       FoamDocumentManager docmgr = foam_main.getDocumentManager();
-      List<FoamElement> elts = docmgr.identifyElements(file_name,
-            element_type);
+      List<FoamElement> elts = null;
+      if (file_name != null) {
+         FoamElement root = docmgr.getRootElement(file_name);
+         elts = List.of(root);
+       }
+      else {
+         elts = docmgr.findRootElements();
+       }
       for (FoamElement fe : elts) {
          fe.outputXml(xw);
        }

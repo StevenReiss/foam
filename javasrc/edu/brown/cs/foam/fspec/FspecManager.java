@@ -34,8 +34,11 @@ import java.io.IOException;
 import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -64,6 +67,7 @@ public class FspecManager implements FoamSyncManager, FoamChecker, FspecConstant
 private FideSystem      foam_main;
 private File            status_file;
 private Map<File,DocumentStatus> document_map;
+private String          java_style;
 
 private static final Pattern TYPE_PAT = Pattern.compile(
       "(class|interface|enum)\\s+(\\p{Alpha}\\w*)\\s*(\\{|extends|implements)"
@@ -87,6 +91,11 @@ public FspecManager(FideSystem sys)
 }
 
 
+/********************************************************************************/
+/*                                                                              */
+/*      Access methods                                                          */
+/*                                                                              */
+/********************************************************************************/
 
 public void setProject()
 {
@@ -117,6 +126,7 @@ public void setProject()
    
    if (save) saveKnownStatus();
 }
+
 
 
 
@@ -184,8 +194,7 @@ private void saveKnownStatus()
    FoamDocumentManager dm = foam_main.getDocumentManager();
    
    if (filename == null) {
-      List<FoamElement> elts = dm.identifyElements(null,
-            FoamElementType.DOCUMENT);
+      List<FoamElement> elts = dm.findRootElements();
       for (FoamElement fe : elts) {
          try {
             File filnm = dm.getDocumentPath(fe.getName());
@@ -263,6 +272,7 @@ private void outputStatus(File file,IvyXmlWriter xw) throws FoamException
    if (prompt == null) {
       throw new FoamException("Illegal mapping");
     }
+   Set<String> priorerrors = new HashSet<>();
    
    Map<String,String> context = new HashMap<>();
    String src = dm.getSpecificationText(source);
@@ -273,11 +283,57 @@ private void outputStatus(File file,IvyXmlWriter xw) throws FoamException
          context.put("TARGET",tgt);
        }
     }
+   if (java_style != null) context.put("STYLE",java_style);
    prompt = FilmExpander.expand(prompt,context);
    
+   String ask = prompt;
+   boolean doneerrs = false;
+   for (int i = 0; i < 4; ++i) {
+      if (i == 2) doneerrs = true;
+      Element rslt = llmer.sendQuery(ask);
+      String reask = null;
+      List<String> errors = useAndCheckResult(rslt,source,target);
+      if (doneerrs) errors = null;
+      if (errors != null) {
+         String reprompt = llmer.getPrompt("ERROR-" + target.toString());
+         if (reprompt == null) errors.clear();
+         for (Iterator<String> it = errors.iterator(); it.hasNext(); ) {
+            String e = it.next();
+            if (!e.startsWith("*") && !priorerrors.add(e)) {
+               IvyLog.logD("FSPEC","Remove duplicate error " + e);
+               it.remove();
+             }
+          }
+         if (!errors.isEmpty()) {
+            StringBuffer buf = new StringBuffer();
+            buf.append(reprompt);
+            for (String s : errors) {
+               if (s.startsWith("*")) s = s.substring(1).trim();
+               buf.append("\n * " + s + "\n");
+             }
+            reask = buf.toString();
+          }
+       }
+      if (reask == null && !doneerrs) {
+         reask = llmer.getPrompt("CHECK-" + target.toString());
+         if (reask == null) break;
+         doneerrs = true;
+       }
+      ask = reask;
+    }
+   
+}
+
+
+private List<String> useAndCheckResult(Element rslt,
+      FoamDocumentType source,
+      FoamDocumentType target) 
+   throws FoamException
+{  
+   List<String> requery = null;
+   FoamDocumentManager dm = foam_main.getDocumentManager();
    File srcfile = getBaseForType(source);   
-   Element rslt = llmer.sendQuery(prompt);
-   File tgtfile = getBaseForType(target);
+   File tgtfile = getBaseForType(target);  
    String cnts = IvyXml.getTextElement(rslt,"RESPONSE");
    
    switch (target) {
@@ -300,11 +356,13 @@ private void outputStatus(File file,IvyXmlWriter xw) throws FoamException
              }
             else {
                Map<String,String> code = getCode(rslt);
+               String check = null;
                IvyLog.logD("FSPEC","Parsed design " + code);
                for (Map.Entry<String,String> ent : code.entrySet()) {
                   String fnm = ent.getKey();
                   if (fnm.equals("*")) {
-                     fnm = "compile.java";
+                     check = ent.getValue();
+                     continue;
                    }
                   File f1 = new File(tgtfile,fnm);
                   try (FileWriter fw = new FileWriter(f1)) {
@@ -313,6 +371,10 @@ private void outputStatus(File file,IvyXmlWriter xw) throws FoamException
                   catch (IOException e) {
                      IvyLog.logE("FSPEC","Problem writing code file",e);
                    }
+                }
+               if (check != null) {
+                  FspecCodeChecker fcc = new FspecCodeChecker(check);
+                  requery = fcc.process();
                 }
              }
           }
@@ -332,6 +394,8 @@ private void outputStatus(File file,IvyXmlWriter xw) throws FoamException
       case USER_INTERFACE :
          break;
     }
+   
+   return requery;
 }
 
 

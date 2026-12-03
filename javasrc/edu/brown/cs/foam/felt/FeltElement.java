@@ -228,6 +228,11 @@ private String getId()
    xw.field("STARTLINE",start_line);
    xw.field("ENDLINE",end_line);
    xw.field("FILE",getFile());
+   if (element_children != null) {
+      for (FeltElement fe : element_children) {
+         fe.outputXml(xw);
+       }
+    }
    xw.end("ELEMENT");
 }
 

@@ -57,7 +57,7 @@ public final class FilmExpander implements FilmConstants
  *
  **/
 
-public static String expand(String template,Map<String, String> values)
+public static String expand(String template,Map<String,String> values)
 {
    if (template == null) return "";
    StringBuilder sb = new StringBuilder();

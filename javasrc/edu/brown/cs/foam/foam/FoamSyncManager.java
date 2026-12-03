@@ -123,6 +123,7 @@ void mapSpecification(FoamDocumentType sourceType,
 void noteEdited(String filename) throws FoamException;
 
 
+
 }       // end of interface FoamSyncManager
 
 

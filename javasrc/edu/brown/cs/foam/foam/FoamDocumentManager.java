@@ -87,19 +87,16 @@ FoamDocumentType getDocumentType(String filename) throws FoamException;
 
 
 /**
- * Identifies elements within a document.
+ * Identifies root elements of all documents
  * 
- * @param fileName The name of the file to process
- * @param elementType The type of element to identify
- * @return A list of identified elements
+ * @return A list of identified root elements
  * @throws FoamException if element identification fails
  * @see II.E.2 - System shall identify ELEMENTs of components
  * @test Test that correct elements are identified for different document types
  * @test Test that element identification works for both design and outline specifications
  * @test Test that invalid parameters throw appropriate exceptions
  */
-List<FoamElement> identifyElements(String fileName,FoamElementType elementType) 
-            throws FoamException;
+List<FoamElement> findRootElements() throws FoamException;
 
 
 /**
