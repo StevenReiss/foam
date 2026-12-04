@@ -32,7 +32,7 @@ import edu.brown.cs.foam.foam.FoamDocumentManager;
 import edu.brown.cs.foam.foam.FoamElement;
 import edu.brown.cs.foam.foam.FoamException;
 import edu.brown.cs.foam.foam.FoamLLMManager;
-import edu.brown.cs.foam.foam.FoamSyncManager;
+import edu.brown.cs.foam.foam.FoamSpecManager;
 import edu.brown.cs.foam.foam.FoamVersionManager;
 import edu.brown.cs.ivy.exec.IvyExec;
 import edu.brown.cs.ivy.file.IvyFile;
@@ -96,7 +96,6 @@ FoamCommand createCommand(Element xml)
       case EDIT :
       case FIND :
       case QUERY :
-      case STATUS :
       case SYNC :
       default :
          IvyLog.logE("FIDE","Illegal command " + cmd);
@@ -136,6 +135,9 @@ FoamCommand createCommand(Element xml)
          break;
       case SHELL :
          rslt = new CommandShell(xml);
+         break;
+      case STATUS :
+         rslt = new CommandStatus(xml);
          break;
       case UPDATE :
          rslt = new CommandUpdate(xml);
@@ -586,11 +588,39 @@ private class CommandUpdate extends CommandBase {
     }
    
    @Override public void localProcess(IvyXmlWriter xw) throws FoamException {
-      FoamSyncManager sm = foam_main.getSpecManager();
+      FoamSpecManager sm = foam_main.getSpecManager();
       sm.mapSpecification(source_type,target_type,preserve_old);
     }
    
 }       // end of inner class CommandUpdate
+
+
+
+
+
+/********************************************************************************/
+/*                                                                              */
+/*      STATUS command to provide document status info                          */
+/*                                                                              */
+/********************************************************************************/
+
+private class CommandStatus extends CommandBase {
+   
+   private String for_file;
+   
+   CommandStatus(Element xml) {
+      super(xml);
+      for_file = IvyXml.getAttrString(xml,"FILE");
+    }
+   
+   @Override public void localProcess(IvyXmlWriter xw) throws FoamException {
+      FoamSpecManager sm = foam_main.getSpecManager();
+      String rslt = sm.getStatus(for_file);
+      xw.xmlText(rslt);
+    }
+   
+}       // end of inner class CommandStatus
+
 
 }       // end of class FideCommandFactory
 

@@ -78,16 +78,18 @@ FeltSectionParser(File f)
 FeltSectionParser(String name,String cnts)
 {
    for_file = new File(name);
-   BufferedReader br = new BufferedReader(new StringReader(cnts));
    content_lines = new ArrayList<>();
-   for ( ; ; ) {
-      try {
-         String ln = br.readLine();
-         if (ln == null) break;
-         content_lines.add(ln);
-       }
-      catch (IOException e) {
-         IvyLog.logE("FELT","Problem reading string",e);
+   if (cnts != null) {
+      BufferedReader br = new BufferedReader(new StringReader(cnts));
+      for ( ; ; ) {
+         try {
+            String ln = br.readLine();
+            if (ln == null) break;
+            content_lines.add(ln);
+          }
+         catch (IOException e) {
+            IvyLog.logE("FELT","Problem reading string",e);
+          }
        }
     }
 }

@@ -22,7 +22,7 @@
 
 package edu.brown.cs.foam.fspec;
 
-import edu.brown.cs.foam.foam.FoamSyncManager;
+import edu.brown.cs.foam.foam.FoamSpecManager;
 import edu.brown.cs.ivy.file.IvyLog;
 import edu.brown.cs.ivy.xml.IvyXml;
 import edu.brown.cs.ivy.xml.IvyXmlWriter;
@@ -54,7 +54,7 @@ import edu.brown.cs.foam.foam.FoamException;
 import edu.brown.cs.foam.foam.FoamLLMManager;
 import edu.brown.cs.foam.foam.FoamProjectManager;
 
-public class FspecManager implements FoamSyncManager, FoamChecker, FspecConstants
+public class FspecManager implements FoamSpecManager, FoamChecker, FspecConstants
 {
 
 
@@ -132,7 +132,51 @@ public void setProject()
 
 /********************************************************************************/
 /*                                                                              */
-/*      Save.restore project status                                             */
+/*      Return document status information                                      */
+/*                                                                              */
+/********************************************************************************/
+
+@Override public String getStatus(String filename) throws FoamException
+{
+   IvyXmlWriter xw = new IvyXmlWriter();
+   FoamDocumentManager dm = foam_main.getDocumentManager();
+   
+   if (filename == null) {
+      List<FoamElement> elts = dm.findRootElements();
+      for (FoamElement fe : elts) {
+         try {
+            File filnm = dm.getDocumentPath(fe.getName());
+            outputStatus(filnm,xw);
+          }
+         catch (FoamException e) {
+            IvyLog.logE("FSPEC",
+                  "Problem getting document path for " + fe.getName(),e);
+          }
+       }
+    }
+   else {
+      File filnm = dm.getDocumentPath(filename);
+      outputStatus(filnm,xw);
+    }
+   
+   return xw.toString();
+}
+
+
+private void outputStatus(File file,IvyXmlWriter xw) throws FoamException
+{
+   DocumentStatus ds = document_map.get(file);
+   
+   if (ds != null) {
+      ds.outputXml(xw);
+    }
+}
+
+
+
+/********************************************************************************/
+/*                                                                              */
+/*      Save/restore project status                                             */
 /*                                                                              */
 /********************************************************************************/
 
@@ -182,50 +226,10 @@ private void saveKnownStatus()
 
 
 
-/********************************************************************************/
-/*                                                                              */
-/*      Return document status information                                      */
-/*                                                                              */
-/********************************************************************************/
-
-@Override public String getStatus(String filename) throws FoamException
-{
-   IvyXmlWriter xw = new IvyXmlWriter();
-   FoamDocumentManager dm = foam_main.getDocumentManager();
-   
-   if (filename == null) {
-      List<FoamElement> elts = dm.findRootElements();
-      for (FoamElement fe : elts) {
-         try {
-            File filnm = dm.getDocumentPath(fe.getName());
-            outputStatus(filnm,xw);
-          }
-         catch (FoamException e) {
-            IvyLog.logE("FSPEC",
-                  "Problem getting document path for " + fe.getName(),e);
-          }
-       }
-    }
-   else {
-      File filnm = dm.getDocumentPath(filename);
-      outputStatus(filnm,xw);
-    }
-   
-   return xw.toString();
-}
 
 
-private void outputStatus(File file,IvyXmlWriter xw) throws FoamException
-{
-   FoamDocumentManager dm = foam_main.getDocumentManager();
-   FoamDocumentType typ = dm.getDocumentType(file.getPath());
-   
-   xw.begin("DOCUMENT");
-   xw.field("FILE",file.getAbsolutePath());
-   xw.field("TYPE",typ);
-   xw.field("STATUS","UNKNOWN");
-   xw.end("DOCUMENT");
-}
+
+
 
 
 /********************************************************************************/
@@ -290,6 +294,11 @@ private void outputStatus(File file,IvyXmlWriter xw) throws FoamException
    boolean doneerrs = false;
    for (int i = 0; i < 4; ++i) {
       if (i == 2) doneerrs = true;
+      if (ask == null || ask.isEmpty()) {
+         IvyLog.logE("FSPEC","Null query " + i + " " + doneerrs + " " +
+               prompt);
+         break;
+       }
       Element rslt = llmer.sendQuery(ask);
       String reask = null;
       List<String> errors = useAndCheckResult(rslt,source,target);
@@ -314,9 +323,14 @@ private void outputStatus(File file,IvyXmlWriter xw) throws FoamException
             reask = buf.toString();
           }
        }
-      if (reask == null && !doneerrs) {
+      if ((reask == null || reask.isBlank()) && !doneerrs) {
          reask = llmer.getPrompt("CHECK-" + target.toString());
          if (reask == null) break;
+         if (reask.isBlank()) {
+            IvyLog.logE("FSPEC","Requery problem " + reask + " " +
+                  "CHECK-" + target.toString());
+            break;   
+          }
          doneerrs = true;
        }
       ask = reask;
@@ -376,6 +390,8 @@ private List<String> useAndCheckResult(Element rslt,
                   FspecCodeChecker fcc = new FspecCodeChecker(check);
                   requery = fcc.process();
                 }
+               dm.updateDocument(tgtfile.getPath(),null);
+               updateFrom(srcfile,tgtfile);
              }
           }
          break;
@@ -695,8 +711,13 @@ private class DocumentStatus {
 }
    
    void outputXml(IvyXmlWriter xw) {
+      FoamDocumentManager dm = foam_main.getDocumentManager();
       xw.begin("DOCUMENT");
       xw.field("FILE",for_document);
+      try {
+         xw.field("TYPE",dm.getDocumentType(for_document.getPath()));
+       }
+      catch (FoamException e) { }
       xw.field("STATUS",cur_status);
       xw.field("TIME",updated_time);
       if (updated_from != null) {

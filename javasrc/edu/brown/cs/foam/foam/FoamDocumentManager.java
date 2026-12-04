@@ -39,6 +39,7 @@ import java.io.File;
 import java.util.Collection;
 import java.util.List;
 
+
 /**
  * Interface for managing specification documents within FOAM projects.
  * 
@@ -141,6 +142,9 @@ void updateDocument(String fileName, String content)
  */
 void addCommentsFromLLM(String fileName) 
    throws FoamException;
+
+
+
 
 /**
  * Return the list of all top-level documents

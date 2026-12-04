@@ -149,7 +149,9 @@ public void setProject()
    String xq = xw.toString();
    xw.close();
    
-   Element rslt = sendLimbaMessage("QUERY",null,xq);
+   CommandArgs args = new CommandArgs("NOPROMPT",true);
+   
+   Element rslt = sendLimbaMessage("QUERY",args,xq);
 
    return rslt;
 }
@@ -223,6 +225,7 @@ Element sendLimbaMessage(String cmd,CommandArgs args,String cnts)
 {
    return sendLimbaMessage(cmd,args,cnts,false);
 }
+
 
 Element sendLimbaMessage(String cmd,CommandArgs args,String cnts,boolean noreply)
 {
@@ -353,7 +356,12 @@ private boolean startLimba()
       args.add("-D");
     }
    if (trace_limba) {
-      args.add("-T");
+      if (foam_main.getProperty("Foam.limba.new.transcript",null) != null) {
+         args.add("-TX");
+       }
+      else {
+         args.add("-T");
+       }
       args.add(trans.getPath());
     }
    String oh = foam_main.getProperty("Foam.ollama.host",null);

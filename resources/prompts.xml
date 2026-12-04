@@ -144,7 +144,7 @@
      Please return the complete refined design.
    ]]></PROMPT>
 
-											
+									
    <PROMPT COMMAND='DESIGN-SCENARIO'><![CDATA[
      Given your design specification, you should develop a full scenario describing
      how the system would operate under normal circumstances.  This should start with
@@ -168,7 +168,9 @@
 
      $?SOURCE
      Recall the design specification is:
+	```java
 	$SOURCE
+	```
      $/
    ]]></PROMPT>
 
@@ -188,7 +190,8 @@
      Given the following specification, please provide a list of program features.
      these should be given as a hierarchical outline (1.2.3.4).  Each feature should
      explicitly link back to the requirement items (based on their outline number)
-     that it refers to.
+     that it refers to.  The outline should only refer to the specification in
+     these references; it should not have the titles from the specification.
 
      The requirements specification is:
 	$SOURCE
@@ -199,7 +202,9 @@
       JUnit system tests.  You should also provide approrpriate unit tests.
 
      The requirements specification is:
+	```java
 	$SOURCE
+	```
    ]]></PROMPT>
 
 </PROMPTS>

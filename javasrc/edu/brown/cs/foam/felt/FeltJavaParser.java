@@ -110,8 +110,10 @@ private class ElementBuilder extends ASTVisitor {
    
    private Stack<FeltElement> element_stack;
    private CompilationUnit comp_unit;   
+   private FeltElement root_element;
    
    ElementBuilder(FeltElement root) {
+      root_element = root;
       element_stack = new Stack<>();
       element_stack.push(root);
     }
@@ -124,9 +126,11 @@ private class ElementBuilder extends ASTVisitor {
          BodyDeclaration bd = (BodyDeclaration) n;
          String nm = getElementName(bd);
          if (nm != null) {
+            FeltElement par = element_stack.peek();
             FeltElement felt = new FeltElement(getElementName(bd),
-                  FoamElementType.DESIGN_ELEMENT,element_stack.peek());
+                  FoamElementType.DESIGN_ELEMENT,par);
             element_stack.push(felt);
+            
             int spos = bd.getStartPosition();
             int epos = bd.getStartPosition() + bd.getLength();
             felt.setStartLine(comp_unit.getLineNumber(spos));

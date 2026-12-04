@@ -39,7 +39,7 @@ import edu.brown.cs.foam.foam.FoamDocumentManager;
 import edu.brown.cs.foam.foam.FoamElement;
 import edu.brown.cs.foam.foam.FoamException;
 import edu.brown.cs.foam.foam.FoamProjectManager;
-import edu.brown.cs.foam.foam.FoamSyncManager;
+import edu.brown.cs.foam.foam.FoamSpecManager;
 import edu.brown.cs.ivy.file.IvyFile;
 import edu.brown.cs.ivy.file.IvyLog;
 
@@ -367,7 +367,7 @@ private void loadProject()
    
    di.setRootElement(null);
    
-   FoamSyncManager sm = foam_main.getSpecManager();
+   FoamSpecManager sm = foam_main.getSpecManager();
    sm.noteEdited(file.getPath());
 }
 
@@ -465,6 +465,9 @@ private File findDocumentFile(File root,File given)
          top.equals(nm)) {
       File f6 = new File(root,"specification");
       File f7 = new File(f6,nm);
+      if (f7.exists()) return f7;
+      File f8 = new File(f6,nm + ".md");
+      if (f8.exists()) return f8;
       return f7;
     }
    
@@ -556,7 +559,6 @@ private File checkFile(File dir,String name)
 }
 
 
-
 /********************************************************************************/
 /*                                                                              */
 /*      Get the complete text of a specification                                */
@@ -580,19 +582,28 @@ private File checkFile(File dir,String name)
 
 private void appendText(DocumentInfo di,StringBuffer buf)
 {
+   IvyLog.logD("FELT","APPEND TEXT " + di.getFile() + " " +
+         di.getType());
+
    if (di.getFile().isDirectory()) {
       FeltElement fe = di.getRootElement();
-      for (FoamElement fce : fe.getChildren()) {
-         FeltElement ce = (FeltElement) fce;
-         File f1 = ce.getFile();
-         if (f1 != di.getFile()) {
-            try {
-               String cnts = IvyFile.loadFile(di.getFile());
-               if (!buf.isEmpty()) buf.append("\n");
-               buf.append(cnts);
-             }
-            catch (IOException e) {
-               IvyLog.logE("FELT","Problem reading specificaiton",e);
+      if (fe != null) {     
+         for (FoamElement fce : fe.getChildren()) {
+            FeltElement ce = (FeltElement) fce;
+            File f1 = ce.getFile();
+            if (f1 != di.getFile()) {
+               try {
+                  String cnts = IvyFile.loadFile(di.getFile());
+                  if (cnts == null || cnts.isBlank()) {
+                     IvyLog.logE("FELT","Empty file " + di.getFile());
+                     continue;
+                   }
+                  if (!buf.isEmpty()) buf.append("\n");
+                  buf.append(cnts);
+                }
+               catch (IOException e) {
+                  IvyLog.logE("FELT","Problem reading specificaiton",e);
+                }
              }
           }
        }

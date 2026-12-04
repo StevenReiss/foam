@@ -47,7 +47,7 @@ package edu.brown.cs.foam.foam;
  * @see II.M.3 - System shall implement STATUS command to return status of all ELEMENTS
  * @see II.M.4 - System shall implement SYNC command for specification synchronization
  */
-public interface FoamSyncManager extends FoamConstants
+public interface FoamSpecManager extends FoamConstants
 {
 
 
@@ -66,20 +66,6 @@ public interface FoamSyncManager extends FoamConstants
 boolean isDocumentUpToDate(String projectDirectory, String fileName) 
    throws FoamException;
 
-/**
- * Returns the status of all elements in a document.
- * 
- * @param projectDirectory The absolute path to the project directory
- * @param fileName The name of the file to check
- * @return Status information for all elements
- * @throws FoamException if status retrieval fails
- * @see II.M.3 - System shall implement STATUS command to return status of all ELEMENTS
- * @test Test that complete status information is returned for all elements
- * @test Test that status format is consistent and informative
- * @test Test that status reflects actual document state accurately
- */
-String getStatus(String fileName) 
-   throws FoamException;
 
 /**
  * Synchronizes specifications between documents.
@@ -116,6 +102,19 @@ void mapSpecification(FoamDocumentType sourceType,
       boolean preserve) 
    throws FoamException;
 
+/**
+ * Returns the status of all elements in a document.
+ * 
+ * @param filename file to check (or null for all files)
+ * @return Status information for all documents in XML format
+ * @throws FoamException if status retrieval fails
+ * @see II.M.3 - System shall implement STATUS command to return status of all ELEMENTS
+ * @test Test that complete status information is returned for all elements
+ * @test Test that status format is consistent and informative
+ * @test Test that status reflects actual document state accurately
+ */
+String getStatus(String filename) 
+   throws FoamException;
 
 /**
  * Note that a file has been edited outside the system

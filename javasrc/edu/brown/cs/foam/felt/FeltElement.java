@@ -28,6 +28,7 @@ import java.util.Collections;
 import java.util.List;
 
 import edu.brown.cs.foam.foam.FoamElement;
+import edu.brown.cs.ivy.file.IvyLog;
 import edu.brown.cs.ivy.xml.IvyXmlWriter;
 
 class FeltElement implements FoamElement, FeltConstants
@@ -129,7 +130,7 @@ void append(String cnt)
 }
 
 
-@Override public FoamElement getParent()        { return element_parent; }
+@Override public FeltElement getParent()        { return element_parent; }
 @Override public void setParent(FoamElement par)
 {
    element_parent = (FeltElement) par;
@@ -153,9 +154,13 @@ void append(String cnt)
     }
 }
 
-void addChild(FeltElement fe) {
+private void addChild(FeltElement fe) {
    if (element_children == null) {
       element_children = new ArrayList<>();
+    }
+   if (element_children.contains(fe)) {
+      IvyLog.logD("FELT","Dup child");
+      return;
     }
    element_children.add(fe);
 }
@@ -181,8 +186,15 @@ void setEndLine(int end)
 
 @Override public String getFullName()
 {
-   if (element_parent == null) return getName();
-   else return element_parent.getFullName() + "." + getName();
+   FeltElement par = element_parent;
+   if (element_type == FoamElementType.OUTLINE_PORTION) {
+      while (par != null && 
+            par.element_type == FoamElementType.OUTLINE_PORTION) {
+         par = par.getParent();
+       }
+    }
+   if (par == null) return getName();
+   else return par.getFullName() + "." + getName();
 }
 
 
@@ -224,6 +236,7 @@ private String getId()
       xw.field("PARENTNAME",element_parent.getName());
       xw.field("PARENTID",element_parent.getId());
     }
+   xw.field("LONGNAME",long_name);
    xw.field("FULLNAME",getFullName());
    xw.field("STARTLINE",start_line);
    xw.field("ENDLINE",end_line);
