@@ -95,6 +95,26 @@ String getCurrentVersion()
 }
 
 
+String getDeltaVersion(int delta)
+{
+   VersionInfo vi = current_version;
+   if (delta < 0) {
+      for (int i = delta; vi != null && i != 0; ++i) {
+         vi  = vi.getPriorVersion();
+       }
+    }
+   else {
+      for (int i = 0; vi != null && i < delta; ++i) {
+         vi  = vi.getNextVersion();
+       }
+    }
+   
+   if (vi == null) return null;
+   
+   return vi.getHash();
+}
+
+
 /********************************************************************************/
 /*                                                                              */
 /*      Setup methods                                                           */
@@ -378,15 +398,20 @@ private String computeNextVersion(String prev)
 
 /********************************************************************************/
 /*                                                                              */
-/*      Abstract Method Implementations                                         */
+/*      Compute version differences                                             */
 /*                                                                              */
 /********************************************************************************/
 
-@Override public String getDifferences(String arg0,String arg1,String arg2)
+@Override public String getDifferences(String file,String v1,String v2)
+      throws FoamException
 {
-   // method body goes here
+   String cmd = "diff -b " + v1 + " " + v2 + " -- " + file;
+   GitCommand gcmd = new GitCommand(cmd);
+   if (gcmd.getStatus() != 0) {
+      throw new FoamException("Git command failed: " + gcmd.getContent());
+    }
 
-   return null;
+   return gcmd.getContent();
 }
 
 

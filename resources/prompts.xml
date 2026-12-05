@@ -97,7 +97,11 @@
      For completeness, You should ensure that each functional requirement is linked
      to by some entry point in the design specification.
 
-     Make sure there is an interface defined for each core \omponent.
+     Make sure there is an interface defined for each core component.
+
+     You should generate a minimal design that satisfies the requirements. Do not generate
+     any interface more than once. Do not generate enumerations that are not used.  Do not
+     generate any code that is not linked to some functional requirement.
 
      The system description is :
 	$SOURCE
@@ -144,7 +148,7 @@
      Please return the complete refined design.
    ]]></PROMPT>
 
-									
+			
    <PROMPT COMMAND='DESIGN-SCENARIO'><![CDATA[
      Given your design specification, you should develop a full scenario describing
      how the system would operate under normal circumstances.  This should start with
@@ -198,10 +202,17 @@
    ]]></PROMPT>
 
    <PROMPT COMMAND='DESIGN-TEST_CASE'><![CDATA[
-      Given your design specification, please provide one or more
-      JUnit system tests.  You should also provide approrpriate unit tests.
+      Given the following high level design interfaces, please provide one or more
+      JUnit system tests.  You should also provide approrpriate unit tests for each
+      of the components.
 
-     The requirements specification is:
+      You should return Java code for each of the tests.  Each test should also include
+      JavaDoc that describes the test, what it is checking, etc.
+
+      Do not include any Mocking code or classes.  All test cases should assume the
+      whole system is present and functional.
+
+     The design specification is:
 	```java
 	$SOURCE
 	```

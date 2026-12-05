@@ -110,10 +110,8 @@ private class ElementBuilder extends ASTVisitor {
    
    private Stack<FeltElement> element_stack;
    private CompilationUnit comp_unit;   
-   private FeltElement root_element;
    
    ElementBuilder(FeltElement root) {
-      root_element = root;
       element_stack = new Stack<>();
       element_stack.push(root);
     }

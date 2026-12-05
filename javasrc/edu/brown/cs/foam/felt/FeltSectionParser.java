@@ -50,6 +50,7 @@ class FeltSectionParser implements FeltConstants
 
 private File            for_file;
 private List<String>    content_lines;
+private FeltElement     parse_root;
 
 private static final Pattern HEADING_PATTERN =
    Pattern.compile("^(#{1,6})\\s+(.*)$");
@@ -66,6 +67,7 @@ private static final Pattern HEADING_PATTERN =
 FeltSectionParser(File f)
 {
    for_file = f;
+   parse_root = null;
    try {
       content_lines = Files.readAllLines(for_file.toPath());
     }
@@ -78,6 +80,7 @@ FeltSectionParser(File f)
 FeltSectionParser(String name,String cnts)
 {
    for_file = new File(name);
+   parse_root = null;
    content_lines = new ArrayList<>();
    if (cnts != null) {
       BufferedReader br = new BufferedReader(new StringReader(cnts));
@@ -92,9 +95,22 @@ FeltSectionParser(String name,String cnts)
           }
        }
     }
+   else {
+      IvyLog.logE("FELT","Null contents provided to parser " + name);
+    }
 }
 
 
+/********************************************************************************/
+/*                                                                              */
+/*      Access methods                                                          */
+/*                                                                              */
+/********************************************************************************/
+
+void setParseRoot(FeltElement fe)
+{
+   parse_root = fe;
+}
 
 /********************************************************************************/
 /*                                                                              */
@@ -109,8 +125,10 @@ FeltElement parse()
    String enm = for_file.getName();
    int idx = enm.indexOf(".");
    if (idx > 0) enm = enm.substring(0,idx); 
-   FeltElement root = new FeltElement(enm,
-         FoamElementType.DOCUMENT,null);
+   FeltElement root = parse_root;
+   if (root == null) {
+      root = new FeltElement(enm,FoamElementType.DOCUMENT,null);
+    }
    root.setFile(for_file);
    levels.put(root,0);
    stack.push(root);

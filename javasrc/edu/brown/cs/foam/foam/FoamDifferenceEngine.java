@@ -54,8 +54,7 @@ public interface FoamDifferenceEngine extends FoamConstants
 /**
  * Computes differences between two versions of a document.
  * 
- * @param projectDirectory The absolute path to the project directory
- * @param fileName The name of the file to compare
+ * @param spec The type of specification to compare
  * @param version1 The first version to compare
  * @param version2 The second version to compare
  * @return The differences encoded as XML or JSON
@@ -65,14 +64,12 @@ public interface FoamDifferenceEngine extends FoamConstants
  * @test Test that different output formats (XML/JSON) work properly
  * @test Test that comparison handles edge cases and large documents efficiently
  */
-String computeDifferences(String projectDirectory,
-      String fileName, String version1, String version2) 
+String computeDifferences(FoamDocumentType spec, String version1, String version2) 
    throws FoamException;
 
 /**
  * Gets the previous version of an element.
  * 
- * @param projectDirectory The absolute path to the project directory
  * @param fileName The name of the file containing the element
  * @param elementName The name of the element
  * @param version The version to retrieve
@@ -83,14 +80,13 @@ String computeDifferences(String projectDirectory,
  * @test Test that invalid versions return appropriate error responses
  * @test Test that element content is preserved properly across versions
  */
-String getPreviousElementVersion(String projectDirectory, String fileName,
+String getPreviousElementVersion(String fileName,
       String elementName, String version) 
    throws FoamException;
 
 /**
  * Gets the current differences for a document.
  * 
- * @param projectDirectory The absolute path to the project directory
  * @param fileName The name of the file to check
  * @return The current differences encoded as XML or JSON
  * @throws FoamException if difference retrieval fails
@@ -99,13 +95,12 @@ String getPreviousElementVersion(String projectDirectory, String fileName,
  * @test Test that output format is consistent with expected XML/JSON structure
  * @test Test that differences reflect actual document changes
  */
-String getCurrentDifferences(String projectDirectory, String fileName) 
+String getCurrentDifferences(String fileName) 
    throws FoamException;
 
 /**
  * Computes smart differences between documents.
  * 
- * @param projectDirectory The absolute path to the project directory
  * @param fileName The name of the file to compare
  * @return Smart differences encoded as XML or JSON
  * @throws FoamException if smart difference computation fails
@@ -114,7 +109,7 @@ String getCurrentDifferences(String projectDirectory, String fileName)
  * @test Test that smart differences provide meaningful insights beyond simple diff
  * @test Test that smart computation handles various document types appropriately
  */
-String computeSmartDifferences(String projectDirectory, String fileName)
+String computeSmartDifferences(String fileName)
    throws FoamException;
 
 }       // end of interface FoamDifferenceEngine

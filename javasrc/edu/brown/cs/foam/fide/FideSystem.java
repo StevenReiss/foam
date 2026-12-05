@@ -36,9 +36,7 @@ import org.w3c.dom.Element;
 
 import edu.brown.cs.foam.felt.FeltManager;
 import edu.brown.cs.foam.film.FilmLLMManager;
-import edu.brown.cs.foam.foam.FoamDocumentManager;
 import edu.brown.cs.foam.foam.FoamException;
-import edu.brown.cs.foam.foam.FoamLLMManager;
 import edu.brown.cs.foam.foam.FoamProjectManager;
 import edu.brown.cs.foam.fspec.FspecManager;
 import edu.brown.cs.ivy.file.IvyIncludeReader;
@@ -87,6 +85,7 @@ private FideProjectManager project_manager;
 private FideVersionManager version_manager;
 private FilmLLMManager  llm_manager;
 private FspecManager    spec_manager;
+private FideDiffManager diff_manager;
 private FideCommandFactory command_factory;
 private FeltManager     document_manager;
 
@@ -143,6 +142,8 @@ FideSystem(String [] args)
    catch (IOException e) {
       IvyLog.logE("FOAM","Problem loading user properties");
     }
+   IvyLog.logD("FIDE","Properties: " + foam_props);
+   
    project_name = null;
    project_dir = null;
    
@@ -162,6 +163,11 @@ public FoamProjectManager getProjectManager()
    return project_manager;
 }
 
+FideProjectManager getOurProjectManager()
+{
+   return project_manager;
+}
+
 
 public FideVersionManager getVersionManager()
 {
@@ -169,21 +175,13 @@ public FideVersionManager getVersionManager()
 }
 
 
-
-
-
-FideProjectManager getOurProjectManager()
-{
-   return project_manager;
-}
-
-public FoamDocumentManager getDocumentManager()
+public FeltManager getDocumentManager()
 {
    return document_manager;
 }
 
 
-public FoamLLMManager getLLMManager()
+public FilmLLMManager getLLMManager()
 {
    return llm_manager;
 }
@@ -192,6 +190,12 @@ public FoamLLMManager getLLMManager()
 public FspecManager getSpecManager()
 {
    return spec_manager;
+}
+
+
+public FideDiffManager getDiffManager()
+{
+   return diff_manager;
 }
 
 
@@ -330,6 +334,7 @@ private void process()
    document_manager = new FeltManager(this);
    llm_manager = new FilmLLMManager(this);
    spec_manager = new FspecManager(this);
+   diff_manager = new FideDiffManager(this);
    command_factory = new FideCommandFactory(this);
    
    if (mint_id != null) {

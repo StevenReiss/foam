@@ -221,6 +221,9 @@ private void loadProject()
                   FeltElement fe = new FeltElement(f.getName(),
                         FoamElementType.UI_DESCRIPTION,root);
                   fe.setFile(f);
+                  sectpar = new FeltSectionParser(f);
+                  sectpar.setParseRoot(fe);
+                  root = sectpar.parse();  // outline document
                 }
                else if (f.getName().endsWith(".png")) {
                   FeltElement fe = new FeltElement(f.getName(),
@@ -593,16 +596,16 @@ private void appendText(DocumentInfo di,StringBuffer buf)
             File f1 = ce.getFile();
             if (f1 != di.getFile()) {
                try {
-                  String cnts = IvyFile.loadFile(di.getFile());
+                  String cnts = IvyFile.loadFile(f1);
                   if (cnts == null || cnts.isBlank()) {
-                     IvyLog.logE("FELT","Empty file " + di.getFile());
+                     IvyLog.logE("FELT","Empty file " + f1);
                      continue;
                    }
                   if (!buf.isEmpty()) buf.append("\n");
                   buf.append(cnts);
                 }
                catch (IOException e) {
-                  IvyLog.logE("FELT","Problem reading specificaiton",e);
+                  IvyLog.logE("FELT","Problem reading specification",e);
                 }
              }
           }

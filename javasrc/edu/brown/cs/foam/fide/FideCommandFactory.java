@@ -28,6 +28,7 @@ import java.util.List;
 
 import org.w3c.dom.Element;
 
+import edu.brown.cs.foam.foam.FoamDifferenceEngine;
 import edu.brown.cs.foam.foam.FoamDocumentManager;
 import edu.brown.cs.foam.foam.FoamElement;
 import edu.brown.cs.foam.foam.FoamException;
@@ -92,11 +93,12 @@ FoamCommand createCommand(Element xml)
    FoamCommand rslt = null;
    switch (fct) {
       case AGENT :
-      case DIFFS :
       case EDIT :
       case FIND :
       case QUERY :
       case SYNC :
+         IvyLog.logE("FIDE","Command " + cmd + " not implemented yet");
+         return null;
       default :
          IvyLog.logE("FIDE","Illegal command " + cmd);
          return null;
@@ -108,6 +110,9 @@ FoamCommand createCommand(Element xml)
          break;
       case CREATE :
          rslt = new CommandCreate(xml);
+         break;
+      case DIFFS :
+         rslt = new CommandDiffs(xml);
          break;
       case EDITED :
          rslt = new CommandEdited(xml);
@@ -621,6 +626,39 @@ private class CommandStatus extends CommandBase {
    
 }       // end of inner class CommandStatus
 
+
+/********************************************************************************/
+/*                                                                              */
+/*      DIFFS command to find diffs between two versions of a spec              */
+/*                                                                              */
+/********************************************************************************/
+
+private class CommandDiffs extends CommandBase {
+
+   private String doc_file;
+   private FoamDocumentType doc_type;
+   private String from_version;
+   private String to_version;
+   
+   CommandDiffs(Element xml) {
+      super(xml);
+      doc_file = IvyXml.getAttrString(xml,"FILE");
+      doc_type = IvyXml.getAttrEnum(xml,"TYPE",FoamDocumentType.UNKNOWN);
+      from_version = IvyXml.getAttrString(xml,"FROM");
+      to_version = IvyXml.getAttrString(xml,"TO");
+    }
+   
+   @Override public void localProcess(IvyXmlWriter xw) throws FoamException {
+      if (doc_file != null) {
+         FoamDocumentManager dm = foam_main.getDocumentManager();
+         doc_type = dm.getDocumentType(doc_file);
+       }
+      FoamDifferenceEngine differ = foam_main.getDiffManager();
+      String rslt = differ.computeDifferences(doc_type,
+            from_version,to_version);
+      xw.cdataElement("DIFFERENCES",rslt);
+    }
+}
 
 }       // end of class FideCommandFactory
 

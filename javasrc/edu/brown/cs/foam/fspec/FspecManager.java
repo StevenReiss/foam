@@ -293,7 +293,6 @@ private void saveKnownStatus()
    String ask = prompt;
    boolean doneerrs = false;
    for (int i = 0; i < 4; ++i) {
-      if (i == 2) doneerrs = true;
       if (ask == null || ask.isEmpty()) {
          IvyLog.logE("FSPEC","Null query " + i + " " + doneerrs + " " +
                prompt);
@@ -333,6 +332,8 @@ private void saveKnownStatus()
           }
          doneerrs = true;
        }
+      else if (doneerrs) break;
+      
       ask = reask;
     }
    
@@ -405,9 +406,35 @@ private List<String> useAndCheckResult(Element rslt,
          break;
       case LIBRARY :
       case RESOURCE :
-      case TEST_CASE :
       case SCENARIO :
+         break;
+      case TEST_CASE :
+         Map<String,String> code = getCode(rslt);
+         IvyLog.logD("FSPEC","Parsed test cases: " + code);
+         for (Map.Entry<String,String> ent : code.entrySet()) {
+            String fnm = ent.getKey();
+            if (fnm.equals("*")) continue;
+            File f1 = new File(tgtfile,fnm);
+            try (FileWriter fw = new FileWriter(f1)) {
+               fw.write(ent.getValue());
+             }
+            catch (IOException e) {
+               IvyLog.logE("FSPEC","Problem writing test file",e);
+             }
+          }
+         dm.updateDocument(tgtfile.getPath(),null);
+         updateFrom(srcfile,tgtfile);
+         break;
       case USER_INTERFACE :
+         File f1 = new File(tgtfile.getPath(),"limba.md");
+         try (FileWriter fw = new FileWriter(f1)) {
+            fw.write(cnts);
+          }
+         catch (IOException e) {
+            IvyLog.logE("FSPEC","Problem writing UI file",e);
+          }
+         dm.updateDocument(tgtfile.getPath(),cnts);
+         updateFrom(srcfile,tgtfile);
          break;
     }
    
