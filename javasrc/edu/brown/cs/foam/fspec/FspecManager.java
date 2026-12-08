@@ -48,7 +48,7 @@ import edu.brown.cs.foam.fide.FideSystem;
 import edu.brown.cs.foam.film.FilmExpander;
 import edu.brown.cs.foam.foam.FoamChangeRequest;
 import edu.brown.cs.foam.foam.FoamChecker;
-import edu.brown.cs.foam.foam.FoamDocumentManager;
+import edu.brown.cs.foam.foam.FoamElementManager;
 import edu.brown.cs.foam.foam.FoamElement;
 import edu.brown.cs.foam.foam.FoamException;
 import edu.brown.cs.foam.foam.FoamLLMManager;
@@ -112,7 +112,7 @@ public void setProject()
       // no project
     }
    
-   FoamDocumentManager dm = foam_main.getDocumentManager();
+   FoamElementManager dm = foam_main.getElementManager();
    for (File f : dm.getAllDocuments()) {
       if (document_map.get(f) == null) {
          try {
@@ -139,7 +139,7 @@ public void setProject()
 @Override public String getStatus(String filename) throws FoamException
 {
    IvyXmlWriter xw = new IvyXmlWriter();
-   FoamDocumentManager dm = foam_main.getDocumentManager();
+   FoamElementManager dm = foam_main.getElementManager();
    
    if (filename == null) {
       List<FoamElement> elts = dm.findRootElements();
@@ -225,13 +225,6 @@ private void saveKnownStatus()
 }
 
 
-
-
-
-
-
-
-
 /********************************************************************************/
 /*                                                                              */
 /*      Handle file edited (or created)                                         */
@@ -242,7 +235,7 @@ private void saveKnownStatus()
 {
    IvyLog.logD("FSPEC","Note " + file + " edited");
    
-   FoamDocumentManager dm = foam_main.getDocumentManager();
+   FoamElementManager dm = foam_main.getElementManager();
    File df = dm.getDocumentPath(file);
    DocumentStatus ds = document_map.get(df);
    if (ds == null) {
@@ -251,7 +244,6 @@ private void saveKnownStatus()
       document_map.put(df,ds);
     }
    ds.noteEdited();
-   // now update status of all other documents
    saveKnownStatus();
 }
 
@@ -269,7 +261,7 @@ private void saveKnownStatus()
       boolean preserve) 
    throws FoamException
 {
-   FoamDocumentManager dm = foam_main.getDocumentManager();
+   FoamElementManager dm = foam_main.getElementManager();
    FoamLLMManager llmer = foam_main.getLLMManager();
    String cmdname = source.toString() + "-" + target.toString();
    String prompt = llmer.getPrompt(cmdname);
@@ -336,7 +328,6 @@ private void saveKnownStatus()
       
       ask = reask;
     }
-   
 }
 
 
@@ -346,7 +337,7 @@ private List<String> useAndCheckResult(Element rslt,
    throws FoamException
 {  
    List<String> requery = null;
-   FoamDocumentManager dm = foam_main.getDocumentManager();
+   FoamElementManager dm = foam_main.getElementManager();
    File srcfile = getBaseForType(source);   
    File tgtfile = getBaseForType(target);  
    String cnts = IvyXml.getTextElement(rslt,"RESPONSE");
@@ -452,7 +443,6 @@ private void updateFrom(File srcfile,File tgtfile)
 
 private File getBaseForType(FoamDocumentType type) throws FoamException
 {
-   
    FoamProjectManager pm = foam_main.getProjectManager();
    File proj = new File(pm.getCurrentProjectDirectory());
    String nm = SPEC_TYPES.get(type);
@@ -465,6 +455,50 @@ private File getBaseForType(FoamDocumentType type) throws FoamException
    return file;
 }
 
+
+
+/********************************************************************************/
+/*                                                                              */
+/*      Handle edit requests                                                    */
+/*                                                                              */
+/********************************************************************************/
+
+@Override public String editSpecification(String elt,String edit)
+   throws FoamException
+{
+   FoamElementManager em = foam_main.getElementManager();
+   FoamLLMManager llmer = foam_main.getLLMManager();
+   
+   FoamDocumentType srctyp = em.getDocumentType(elt);
+   String prompt = llmer.getPrompt("EDIT-" + srctyp);
+   if (prompt == null) {
+      prompt = llmer.getPrompt("EDIT");
+    }
+   
+   Map<String,String> context = new HashMap<>();
+   String src = em.getSpecificationText(srctyp);
+   context.put("SOURCE",src);
+   context.put("ELEMENT",elt);
+   int idx = elt.lastIndexOf(".");
+   if (idx > 0) {
+      context.put("ENAME",elt.substring(idx+1));
+    }
+   else {
+      context.put("ENAME",elt);
+    }
+   
+   if (java_style != null) context.put("STYLE",java_style);
+   context.put("EDIT",edit);
+   
+   String query = FilmExpander.expand(prompt,context);
+   
+   Element rslt = llmer.sendQuery(query);
+   useAndCheckResult(rslt,srctyp,srctyp);
+   
+   String edited = em.getSpecificationText(srctyp);
+   
+   return edited;
+}
 
 
 /********************************************************************************/
@@ -692,7 +726,7 @@ private class DocumentStatus {
    
    DocumentStatus(Element xml) throws FoamException {
       String fnm = IvyXml.getAttrString(xml,"FILE");
-      FoamDocumentManager dm = foam_main.getDocumentManager();
+      FoamElementManager dm = foam_main.getElementManager();
       for_document = dm.getDocumentPath(fnm);
       cur_status = IvyXml.getAttrEnum(xml,"STATUS",FoamDocumentStatus.UNKNOWN);
       updated_time = IvyXml.getAttrLong(xml,"TIME");
@@ -738,7 +772,7 @@ private class DocumentStatus {
 }
    
    void outputXml(IvyXmlWriter xw) {
-      FoamDocumentManager dm = foam_main.getDocumentManager();
+      FoamElementManager dm = foam_main.getElementManager();
       xw.begin("DOCUMENT");
       xw.field("FILE",for_document);
       try {
@@ -761,6 +795,9 @@ private class DocumentStatus {
     }
    
    void noteEdited() {
+      if (updated_time >= for_document.lastModified()) {
+         return;
+       }
       cur_status = FoamDocumentStatus.EDITED;
       updated_time = for_document.lastModified();
       updated_from = null;

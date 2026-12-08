@@ -443,9 +443,8 @@ private File getLimbaBinary()
    while (tok.hasMoreTokens()) {
       String pe = tok.nextToken();
       File pf = new File(pe);
-      if (pf.getName().equals("foam.jar")) {
-         File ppf = pf.getParentFile();
-         return ppf;
+      if (pf.getName().equals("limba.jar")) {
+         return pf;
        }
     }
    

@@ -175,7 +175,7 @@ public FideVersionManager getVersionManager()
 }
 
 
-public FeltManager getDocumentManager()
+public FeltManager getElementManager()
 {
    return document_manager;
 }
@@ -213,6 +213,7 @@ void noteProjectSet()
    version_manager.setProject();
    document_manager.setProject();
    spec_manager.setProject();
+   
    if (msg_server == null) {
       try {
          String wsname = project_manager.getCurrentProjectDirectory();
@@ -259,6 +260,10 @@ private void scanArgs(String[] args)
          else if (args[i].startsWith("-L")) {                // -Log <logfile>
             setLog(args[++i]);
             continue;
+          }
+         else if (args[i].startsWith("-w")) {                // -w <workspace>
+            project_dir = args[++i];
+            project_name = null;
           }
        }
       if (i+2 < args.length && args[i].startsWith("-")) {
@@ -350,6 +355,15 @@ private void process()
          System.exit(1);
        }
       return;
+    }
+   else if (project_dir != null) {
+      try {
+         project_manager.setProject(project_dir);
+       }
+      catch (FoamException e) {
+         IvyLog.logE("FIDE","Problem setting project");
+         System.exit(1);
+       }
     }
    
    if (input_file != null) {

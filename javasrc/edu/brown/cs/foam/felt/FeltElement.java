@@ -27,6 +27,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import edu.brown.cs.foam.foam.FoamElement;
 import edu.brown.cs.ivy.file.IvyLog;
 import edu.brown.cs.ivy.xml.IvyXmlWriter;
@@ -247,6 +250,36 @@ private String getId()
        }
     }
    xw.end("ELEMENT");
+}
+
+
+@Override public JSONObject outputJson()
+{
+   JSONObject obj = new JSONObject();
+   obj.put("ID",getId());
+   obj.put("NAME",element_name);
+   obj.put("TYPE",element_type);
+   if (element_parent != null) {
+      JSONObject par = new JSONObject();
+      par.put("NAME",element_parent.getName());
+      par.put("ID",element_parent.getId());
+      obj.put("PARENT",par);
+    }
+   obj.put("LONGNAME",long_name);
+   obj.put("FULLNAME",getFullName());
+   obj.put("STARTLINE",start_line);
+   obj.put("ENDLINE",end_line);
+   obj.put("FILE",getFile());
+   obj.put("CONTENT",element_content);
+   if (element_children != null) {
+      JSONArray arr = new JSONArray();
+      for (FeltElement fe : element_children) {
+         arr.put(fe.outputJson());
+       }
+      obj.put("CHILDREN",arr);
+    }
+   
+   return obj;
 }
 
 

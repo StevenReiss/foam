@@ -26,10 +26,11 @@ import java.io.File;
 import java.io.IOException;
 import java.util.List;
 
+import org.json.JSONObject;
 import org.w3c.dom.Element;
 
 import edu.brown.cs.foam.foam.FoamDifferenceEngine;
-import edu.brown.cs.foam.foam.FoamDocumentManager;
+import edu.brown.cs.foam.foam.FoamElementManager;
 import edu.brown.cs.foam.foam.FoamElement;
 import edu.brown.cs.foam.foam.FoamException;
 import edu.brown.cs.foam.foam.FoamLLMManager;
@@ -92,16 +93,12 @@ FoamCommand createCommand(Element xml)
    
    FoamCommand rslt = null;
    switch (fct) {
-      case AGENT :
-      case EDIT :
-      case FIND :
-      case QUERY :
-      case SYNC :
-         IvyLog.logE("FIDE","Command " + cmd + " not implemented yet");
-         return null;
       default :
          IvyLog.logE("FIDE","Illegal command " + cmd);
          return null;
+      case AGENT :
+         rslt = new CommandAgent(xml);
+         break;
       case CLEAR :
          rslt = new CommandClear(xml);
          break;
@@ -114,14 +111,23 @@ FoamCommand createCommand(Element xml)
       case DIFFS :
          rslt = new CommandDiffs(xml);
          break;
+      case EDIT :
+         rslt = new CommandEdit(xml);
+         break;
       case EDITED :
          rslt = new CommandEdited(xml);
          break;
       case EXIT :
          rslt = new CommandExit(xml);
          break;
+      case FIND :
+         rslt = new CommandFind(xml);
+         break;
       case HIERARCHY :
          rslt = new CommandHierarchy(xml);
+         break;
+      case QUERY :
+         rslt = new CommandQuery(xml);
          break;
       case PING :
          rslt = new CommandPing(xml);
@@ -348,7 +354,7 @@ private class CommandCreate extends CommandBase {
 
 /********************************************************************************/
 /*                                                                              */
-/*      CREATE command                                                         */
+/*      EDITED command                                                          */
 /*                                                                              */
 /********************************************************************************/
 
@@ -365,7 +371,7 @@ private class CommandEdited extends CommandBase {
    
    @Override public void localProcess(IvyXmlWriter xw) throws FoamException {
       String cnts = file_contents;
-      File fnm = foam_main.getDocumentManager().getDocumentPath(file_name);
+      File fnm = foam_main.getElementManager().getDocumentPath(file_name);
       if (file_contents == null || file_contents.isBlank()) {
          try {
             cnts = IvyFile.loadFile(fnm);
@@ -374,7 +380,7 @@ private class CommandEdited extends CommandBase {
             throw new FoamException("Can't access contents of " + fnm);
           }
        }
-      foam_main.getDocumentManager().updateDocument(file_name,cnts);
+      foam_main.getElementManager().updateDocument(file_name,cnts);
     }
 
 }       // end of inner class CommandEdited
@@ -383,7 +389,34 @@ private class CommandEdited extends CommandBase {
 
 /********************************************************************************/
 /*                                                                              */
-/*      CREATE command                                                         */
+/*      EDIT command -- request to edit a document                              */
+/*                                                                              */
+/********************************************************************************/
+
+private class CommandEdit extends CommandBase {
+
+   private String element_name;
+   private String edit_text;
+   
+   CommandEdit(Element xml) {
+      super(xml);
+      element_name = IvyXml.getAttrString(xml,"NAME");
+      edit_text = IvyXml.getTextElement(xml,"EDIT");
+    }
+   
+   @Override public void localProcess(IvyXmlWriter xw) throws FoamException {
+      FoamSpecManager sm = foam_main.getSpecManager();
+      String rslt = sm.editSpecification(element_name,edit_text);
+      xw.cdataElement("CONTENTS",rslt);
+    }
+
+}       // end of commandEdit
+
+
+
+/********************************************************************************/
+/*                                                                              */
+/*      HIERARCHY command                                                       */
 /*                                                                              */
 /********************************************************************************/
 
@@ -397,7 +430,7 @@ private class CommandHierarchy extends CommandBase {
     }
    
    @Override public void localProcess(IvyXmlWriter xw) throws FoamException {
-      FoamDocumentManager docmgr = foam_main.getDocumentManager();
+      FoamElementManager docmgr = foam_main.getElementManager();
       List<FoamElement> elts = null;
       if (file_name != null) {
          FoamElement root = docmgr.getRootElement(file_name);
@@ -412,7 +445,6 @@ private class CommandHierarchy extends CommandBase {
     }
    
 }       // end of inner class CommandHierarchy
-
 
 
 
@@ -601,6 +633,29 @@ private class CommandUpdate extends CommandBase {
 
 
 
+/********************************************************************************/
+/*                                                                              */
+/*      FIND command to identify links                                          */
+/*                                                                              */
+/********************************************************************************/
+
+private class CommandFind extends CommandBase {
+
+   private String from_element;
+   private int    from_line;
+   
+   CommandFind(Element xml) {
+      super(xml);
+      from_element = IvyXml.getAttrString(xml,"NAME");
+      from_line = IvyXml.getAttrInt(xml,"LINE");
+    }
+   
+   @Override public void localProcess(IvyXmlWriter xw) throws FoamException {
+      
+    }
+   
+}       // end of inner class CommandFind
+
 
 
 /********************************************************************************/
@@ -650,7 +705,7 @@ private class CommandDiffs extends CommandBase {
    
    @Override public void localProcess(IvyXmlWriter xw) throws FoamException {
       if (doc_file != null) {
-         FoamDocumentManager dm = foam_main.getDocumentManager();
+         FoamElementManager dm = foam_main.getElementManager();
          doc_type = dm.getDocumentType(doc_file);
        }
       FoamDifferenceEngine differ = foam_main.getDiffManager();
@@ -658,7 +713,82 @@ private class CommandDiffs extends CommandBase {
             from_version,to_version);
       xw.cdataElement("DIFFERENCES",rslt);
     }
-}
+   
+}       // end of inner class CommandDiffs
+
+
+
+/********************************************************************************/
+/*                                                                              */
+/*      Handle QUERY command                                                    */
+/*                                                                              */
+/********************************************************************************/
+
+private class CommandQuery extends CommandBase {
+
+   private String  for_document;
+   private String  query_text;
+   
+   CommandQuery(Element xml) {
+      super(xml);
+      for_document = IvyXml.getAttrString(xml,"NAME");
+      query_text = IvyXml.getTextElement(xml,"QUERY");
+    }
+   
+   @Override public void localProcess(IvyXmlWriter xw) throws FoamException {
+      
+    }
+   
+}       // end of inner class CommandQuery
+
+
+
+/********************************************************************************/
+/*                                                                              */
+/*      Handle AGENT command for LLM agents                                     */
+/*                                                                              */
+/********************************************************************************/
+
+private class CommandAgent extends CommandBase {
+
+   private String agent_name;
+   private String agent_element;
+   
+   CommandAgent(Element xml) {
+      super(xml);
+      agent_name = IvyXml.getAttrString(xml,"NAME");
+      agent_element = IvyXml.getAttrString(xml,"ELEMENT");
+    }
+   
+   @Override public void localProcess(IvyXmlWriter xw) throws FoamException {
+      if (agent_name == null || agent_name.isBlank()) {
+         throw new FoamException("No agent specified");
+       }
+      JSONObject rslt = null;
+      switch (agent_name) {
+         case "ELEMENT" :
+            if (agent_element == null) {
+               throw new FoamException("No element specified");
+             }
+            FoamElementManager fm = foam_main.getElementManager();
+            FoamElement fe = fm.getElement(agent_element);
+            rslt = fe.outputJson();
+            break;
+         case "LINKS" :
+            if (agent_element == null) {
+               throw new FoamException("No element specified");
+             }
+            // find links from element and output to json
+            break;
+       }
+      
+      if (rslt != null) {
+         xw.cdataElement("JSON",rslt.toString(2));
+       }
+    }
+   
+}       // end of inner class CommandAgent
+
 
 }       // end of class FideCommandFactory
 

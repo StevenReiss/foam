@@ -60,6 +60,8 @@ enum FoamElementType {
    DESIGN_ELEMENT,
    OUTLINE_PORTION,
    SECTION,
+   DATA_FILE,
+   USER_INTERFACE,
    UI_DESCRIPTION,
    UI_IMAGE
 }
@@ -77,7 +79,6 @@ enum FoamCommandType {
    AGENT,
    FIND,
    DIFFS,
-   SYNC,
    PING,
    EXIT,
    PROJECT,

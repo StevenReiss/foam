@@ -35,11 +35,20 @@
 
 package edu.brown.cs.foam.felt;
 
+import java.util.regex.Pattern;
+
 import edu.brown.cs.foam.foam.FoamConstants;
 
 public interface FeltConstants extends FoamConstants
 {
 
+Pattern RQMTS_ITEM = Pattern.compile(
+      "([IVXLCDM]+(?:\\.[A-Za-z0-9]+)*)"
+);
+
+Pattern FEATURES_ITEM = Pattern.compile(
+      "([0-9]+(?:\\.[0-9]+)*)" 
+);
 
 
 

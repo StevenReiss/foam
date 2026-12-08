@@ -37,6 +37,8 @@ package edu.brown.cs.foam.foam;
 
 import java.util.List;
 
+import org.json.JSONObject;
+
 import edu.brown.cs.ivy.xml.IvyXmlWriter;
 
 
@@ -163,6 +165,10 @@ String getLongName();
  **/
 void outputXml(IvyXmlWriter xw);
 
+/**
+ * Output the element in JSON
+ **/
+JSONObject outputJson();
 
 }       // end of interface FoamElement
 

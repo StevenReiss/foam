@@ -99,17 +99,7 @@ String getCurrentProjectDirectory() throws FoamException;
 String getProjectName() throws FoamException;
 
 
-/**
- * Creates the standard file hierarchy for a FOAM project.
- * 
- * @param projectDirectory The absolute path to the project directory
- * @throws FoamException if hierarchy creation fails due to invalid parameters or file system issues
- * @see II.B.1 - System shall maintain file hierarchy within project directory with following top-level directories
- * @test Test that standard hierarchy is created with all required directories
- * @test Test that invalid project directory throws appropriate exception
- * @test Test that existing hierarchy is not overwritten without explicit flag
- */
-void createStandardHierarchy(String projectDirectory) throws FoamException;
+
 
 /**
  * Gets the metadata directory path for a project.

@@ -22,7 +22,9 @@
 
 package edu.brown.cs.foam.felt;
 
+import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -33,9 +35,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import edu.brown.cs.foam.fide.FideSystem;
-import edu.brown.cs.foam.foam.FoamDocumentManager;
+import edu.brown.cs.foam.foam.FoamElementManager;
 import edu.brown.cs.foam.foam.FoamElement;
 import edu.brown.cs.foam.foam.FoamException;
 import edu.brown.cs.foam.foam.FoamProjectManager;
@@ -44,7 +48,7 @@ import edu.brown.cs.ivy.file.IvyFile;
 import edu.brown.cs.ivy.file.IvyLog;
 
 
-public class FeltManager implements FoamDocumentManager,
+public class FeltManager implements FoamElementManager,
       FeltConstants
 {
 
@@ -59,6 +63,8 @@ private FideSystem      foam_main;
 private FoamProjectManager project_manager;
 
 private Map<File,DocumentInfo>  document_map;
+private List<Pattern>   ignore_files;
+private List<Pattern>   use_files;
 
 
 
@@ -73,6 +79,9 @@ public FeltManager(FideSystem sys)
    foam_main = sys;
    project_manager = foam_main.getProjectManager();
    document_map = new HashMap<>();
+   
+   ignore_files = new ArrayList<>();
+   loadIgnores();
    
    loadProject();
 }
@@ -101,6 +110,7 @@ private void loadProject()
          document_map.put(f1,dir);
          for (File fx : f1.listFiles()) {
             if (fx.getName().startsWith(".")) continue;
+            if (ignoreFile(fx)) continue;
             DocumentInfo di = new DocumentInfo(fx,FoamDocumentType.RESOURCE);
             document_map.put(fx,di);
           }
@@ -126,6 +136,7 @@ private void loadProject()
          document_map.put(f3,dil);
          for (File fx : f3.listFiles()) {
             if (fx.getName().startsWith(".")) continue;
+            if (ignoreFile(fx)) continue;
             DocumentInfo di = new DocumentInfo(fx,FoamDocumentType.LIBRARY);
             document_map.put(fx,di);
           }
@@ -163,7 +174,7 @@ private void loadProject()
 /*                                                                              */
 /********************************************************************************/
 
-@Override public FoamElement getRootElement(String filename) throws FoamException
+@Override public FeltElement getRootElement(String filename) throws FoamException
 {
    File file = getDocumentPath(filename);
    DocumentInfo di = document_map.get(file);
@@ -178,17 +189,14 @@ private void loadProject()
       case ARCHITECTURE :
       case DESCRIPTION :
       case OVERVIEW :
-      case SCENARIO :
          FeltSectionParser sectpar = new FeltSectionParser(di.getFile());
          root = sectpar.parse();  // outline document
          break;
       case LIBRARY :
       case RESOURCE :
-         String enm = di.getFile().getName();
-         int idx = enm.indexOf(".");
-         if (idx > 0) enm = enm.substring(0,idx);
-         root = new FeltElement(enm,FoamElementType.DOCUMENT,null);
-         root.setFile(file);
+      case SCENARIO :
+         FeltDirectoryParser fdp = new FeltDirectoryParser(this,file);
+         root = fdp.parse();
          break;
       case FEATURES :
       case REQUIREMENTS :
@@ -211,27 +219,8 @@ private void loadProject()
           }
          break;
       case USER_INTERFACE :
-         dir = di.getFile();
-         if (dir.exists() && dir.isDirectory()) {
-            root = new FeltElement(dir.getName(),
-                  FoamElementType.DOCUMENT,null);
-            root.setFile(dir);
-            for (File f : dir.listFiles()) {
-               if (f.getName().endsWith(".md")) {
-                  FeltElement fe = new FeltElement(f.getName(),
-                        FoamElementType.UI_DESCRIPTION,root);
-                  fe.setFile(f);
-                  sectpar = new FeltSectionParser(f);
-                  sectpar.setParseRoot(fe);
-                  root = sectpar.parse();  // outline document
-                }
-               else if (f.getName().endsWith(".png")) {
-                  FeltElement fe = new FeltElement(f.getName(),
-                        FoamElementType.UI_IMAGE,root);
-                  fe.setFile(f);
-                }
-             }
-          }
+         FeltDirectoryParser uip = new FeltDirectoryParser(this,file);
+         root = uip.parseUI();
          break;
       default :
          throw new FoamException("Can't find root element for document type " +
@@ -249,75 +238,6 @@ private void loadProject()
 {
    throw new FoamException("Not implement yet");
 }
-
-
-/********************************************************************************/
-/*                                                                              */
-/*      Create a new document                                                   */
-/*                                                                              */
-/********************************************************************************/
-
-@Override public void createDocument(String filename,FoamDocumentType typ)
-   throws FoamException
-{
-   File dir = null;
-   String ext = null;
-   switch (typ) {
-      case DESCRIPTION :
-      case FEATURES :
-      case REQUIREMENTS :
-         dir = project_manager.getSpecificationDirectory();
-         ext = "md";
-         break;
-      case SCENARIO :
-         dir = project_manager.getScenariosDirectory();
-         ext = "md";
-         break;
-      case USER_INTERFACE :
-         dir = project_manager.getUIDirectory();
-         break;
-      case TEST_CASE :
-         dir = project_manager.getTestsDirectory();
-         break;
-      case DESIGN :
-         dir = project_manager.getDesignDirectory();
-         break;
-    }
-   
-   String fnm = filename;
-   int idx1 = fnm.lastIndexOf(File.separator);
-   if (idx1 > 0) {
-      fnm = fnm.substring(idx1+1);
-    }
-   int idx2 = fnm.lastIndexOf(".");
-   if (idx2 > 0) {
-      String fext = fnm.substring(idx1+1);
-      if (!ext.contains(fext)) {
-         throw new FoamException("Bad file extension " + fext + " for this type of file");
-       }
-    }
-   else {
-      int idx3 = ext.indexOf(" ");
-      if (idx3 > 0) ext = ext.substring(0,idx3);
-      fnm += "." + ext;
-    }
-   
-   File f1 = new File(dir,fnm);
-   if (f1.exists()) {
-      return;
-    }
-   
-   f1 = IvyFile.getCanonical(f1);
-   try (FileWriter fw = new FileWriter(f1)) {
-      fw.write("Put content here\n");
-    }
-   catch (IOException e) {
-      throw new FoamException("Can't create file",e);
-    }
-   
-   document_map.put(f1,new DocumentInfo(f1,typ));
-}
-
 
 
 /********************************************************************************/
@@ -343,13 +263,7 @@ private void loadProject()
        }
     }
    
-   if (!file.isDirectory()) {
-      if (content == null) {
-         di.getFile().delete();
-         document_map.remove(file);
-         return;
-       }
-      
+   if (!file.isDirectory() && content != null) {
       if (!content.endsWith("\n")) content += "\n";
       try (FileWriter fw = new FileWriter(di.getFile())) {
          fw.write(content);
@@ -359,12 +273,35 @@ private void loadProject()
        }
     }
    else {
-      File f1 = new File(file,MODIFIED_NAME);
-      try (FileWriter fw = new FileWriter(f1)) {
-         fw.write(System.currentTimeMillis() + "\n");
-       }
-      catch (IOException e) {
-         IvyLog.logE("FELT","Problem updating modified time",e);
+      updateDirectory(file);
+    }
+   
+   di.setRootElement(null);
+   
+   FoamSpecManager sm = foam_main.getSpecManager();
+   sm.noteEdited(file.getPath());
+}
+
+
+@Override public void removeDocument(String filename)
+   throws FoamException
+{
+   if (filename == null) {
+      throw new FoamException("File must be specified on updateDocument");
+    }
+   
+   File file = getDocumentPath(filename);
+   DocumentInfo di = document_map.get(file);
+   if (di == null) return;
+   if (!file.isDirectory()) {
+      di.getFile().delete();
+      document_map.remove(file);
+    }
+   else {
+      updateDirectory(file);
+      File f2 = new File(filename);
+      if (f2.exists()) {
+         f2.delete();
        }
     }
    
@@ -373,6 +310,7 @@ private void loadProject()
    FoamSpecManager sm = foam_main.getSpecManager();
    sm.noteEdited(file.getPath());
 }
+
 
 
 private DocumentInfo setupFile(File f)
@@ -385,6 +323,75 @@ private DocumentInfo setupFile(File f)
    return di;
 }
 
+
+private void updateDirectory(File dir)
+{
+   File f1 = new File(dir,MODIFIED_NAME);
+   try (FileWriter fw = new FileWriter(f1)) {
+      fw.write(System.currentTimeMillis() + "\n");
+    }
+   catch (IOException e) {
+      IvyLog.logE("FELT","Problem updating modified time",e);
+    }
+}
+
+
+/********************************************************************************/
+/*                                                                              */
+/*      Find element                                                            */
+/*                                                                              */
+/********************************************************************************/
+
+@Override public FeltElement getElement(String name) throws FoamException
+{
+   Matcher m1 = RQMTS_ITEM.matcher(name);
+   Matcher m2 = FEATURES_ITEM.matcher(name);
+   if (m1.matches()) {
+      name = "requirements." + name;
+    }
+   else if (m2.matches()) {
+      name = "features." + name;
+    }
+   
+   File f1 = getDocumentPath(name);
+   FeltElement root = getRootElement(f1.getPath());
+   
+   int idx = name.indexOf(".");
+   if (idx < 0) return root;
+   String ename = name.substring(idx+1);
+   FeltElement fe = findElement(root,ename);
+   
+   if (fe == null) {
+      throw new FoamException("Element not found");
+    }
+   
+   return fe;
+}
+
+
+private FeltElement findElement(FeltElement root,String name)
+{
+   int idx = name.indexOf(".");
+   if (idx >= 0) {
+      String head = name.substring(0,idx);
+      String tail = name.substring(idx+1);
+      FeltElement fe1 = findElement(root,head);
+      if (fe1 == null) return null;
+      FeltElement fe2 = findElement(fe1,tail);
+      return fe2;
+    }
+   
+   for (FoamElement fe3a : root.getChildren()) {
+      FeltElement fe3 = (FeltElement) fe3a;
+      if (fe3.getName().equals(name)) return fe3;
+    }
+   for (FoamElement fe4 : root.getChildren()) {
+      FeltElement fe5 = findElement((FeltElement) fe4,name);
+      if (fe5 != null) return fe5;
+    }
+   
+   return null;
+}
 
 
 /********************************************************************************/
@@ -448,6 +455,15 @@ private DocumentInfo setupFile(File f)
 
 private File findDocumentFile(File root,File given)
 {
+   Matcher m1 = RQMTS_ITEM.matcher(given.getPath());
+   Matcher m2 = FEATURES_ITEM.matcher(given.getPath());
+   if (m1.matches()) {
+      given = new File("requirements." + given);
+    }
+   else if (m2.matches()) {
+      given = new File("features." + given);
+    }
+   
    File f2 = new File(root,given.getPath());
    if (document_map.get(f2) != null) return f2;
    
@@ -507,6 +523,148 @@ private File checkFile(File dir,String name)
     }
    
    return null;
+}
+
+
+
+/********************************************************************************/
+/*                                                                              */
+/*      Handle ignored files                                                    */
+/*                                                                              */
+/********************************************************************************/
+
+boolean ignoreFile(File f) 
+{
+   String fnm = f.getPath();
+   for (Pattern p : use_files) {
+      Matcher m = p.matcher(fnm);
+      if (m.matches()) return false;
+    }
+   for (Pattern p : ignore_files) {
+      Matcher m = p.matcher(fnm);
+      if (m.matches()) return true;
+    }
+   return false;
+}
+
+
+
+private void loadIgnores()
+{
+   ignore_files = new ArrayList<>();
+   use_files = new ArrayList<>();
+   
+   try {
+      File f1 = project_manager.getMetadataDirectory();
+      File f2 = new File(f1,"Foam.ignores");
+      if (!f2.exists()) return;
+      
+      try (BufferedReader br = new BufferedReader(new FileReader(f2))) {
+         for ( ; ; ) {
+            String ln = br.readLine();
+            if (ln == null) break;
+            ln = ln.trim();
+            Pattern p = convertIgnoreToPattern(ln);
+            if (p != null) {
+               if (ln.startsWith("!")) use_files.add(p);
+               else ignore_files.add(p);
+             }
+          }
+       }
+      catch (IOException e) {
+         IvyLog.logE("FELT","Problem reading ignores file",e);
+       }
+    }
+   catch (FoamException e) {
+      IvyLog.logE("FELT","Problem loading ignores file",e);
+    }
+}
+
+
+private Pattern convertIgnoreToPattern(String glob)
+{
+   String pattern = glob.trim();
+   
+   // 1. Handle negation externally; strip leading '!' if present
+   if (pattern.startsWith("!")) {
+      pattern = pattern.substring(1);
+    }
+   
+   // 2. Check if pattern is anchored to the root (contains '/' anywhere except the very end)
+   int slashIndex = pattern.indexOf('/');
+   boolean isAnchored = slashIndex != -1 && slashIndex < pattern.length() - 1;
+   
+   if (pattern.startsWith("/")) {
+      pattern = pattern.substring(1);
+    }
+   
+   // 3. Check if pattern matches directories only
+   boolean dirOnly = pattern.endsWith("/");
+   if (dirOnly) {
+      pattern = pattern.substring(0, pattern.length() - 1);
+    }
+   
+   StringBuilder regex = new StringBuilder();
+   regex.append(isAnchored ? "^" : "(^|.*/)");
+   
+   // 4. Translate glob tokens to regex
+   int i = 0;
+   while (i < pattern.length()) {
+      char c = pattern.charAt(i);
+      switch (c) {
+	 case '*':
+	    if (i + 1 < pattern.length() && pattern.charAt(i + 1) == '*') {
+	       // Handle '**/' vs '**'
+	       if (i + 2 < pattern.length() && pattern.charAt(i + 2) == '/') {
+		  regex.append("(.*/)?");
+		  i += 2;
+                }
+	       else {
+		  regex.append(".*");
+		  i += 1;
+                }
+             }
+	    else {
+	       regex.append("[^/]*");
+             }
+	    break;
+	 case '?':
+	    regex.append("[^/]");
+	    break;
+	 case '[':
+	    int closeBracket = pattern.indexOf(']', i);
+	    if (closeBracket != -1) {
+	       String charClass = pattern.substring(i, closeBracket + 1);
+	       // Convert glob negation [!a-z] to regex negation [^a-z]
+	       if (charClass.startsWith("[!")) {
+		  charClass = "[^" + charClass.substring(2);
+                }
+	       regex.append(charClass);
+	       i = closeBracket;
+             }
+	    else {
+	       regex.append("\\[");
+             }
+	    break;
+	 default:
+	    // Escape regex metacharacters
+	    if ("\\.^$+{}()|".indexOf(c) != -1) {
+	       regex.append('\\');
+             }
+	    regex.append(c);
+       }
+      i++;
+    }
+   
+   // 5. Anchor the end of the match
+   if (dirOnly) {
+      regex.append("(/.*)?$");
+    }
+   else {
+      regex.append("($|/.*$)");
+    }
+   
+   return Pattern.compile(regex.toString());
 }
 
 
@@ -644,7 +802,7 @@ private static class DocumentInfo implements Comparable<DocumentInfo> {
    
    File getFile()                               { return document_file; }
    FoamDocumentType getType()                  { return document_type; }
-   FeltElement getRootElement()                 { return document_root; }
+   FeltElement getRootElement()                { return document_root; }
    
    void setRootElement(FeltElement fe)          { document_root = fe; }
    

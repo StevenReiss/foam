@@ -96,6 +96,13 @@ File getProjectDirectory()
 }
 
 
+
+/********************************************************************************/
+/*                                                                              */
+/*      Property management methods                                             */
+/*                                                                              */
+/********************************************************************************/
+
 public String getProperty(String name) 
 {
    return getProperty(name,null);
@@ -117,6 +124,8 @@ boolean haveProject()
    return project_dir != null;
 }
 
+
+
 /********************************************************************************/
 /*                                                                              */
 /*      Set current project                                                     */
@@ -134,25 +143,6 @@ boolean haveProject()
       throw new FoamException("Bad project directory");
     }
    setupDirectory(null,dirf,false);
-   
-   project_dir = dirf;
-   project_props = new Properties();
-   File f1 = new File(project_dir,"metadata");
-   File f2 = new File(f1,"Foam.props");
-   if (f2.exists()) {
-      try (InputStream ins = new FileInputStream(f2)) {
-         project_props.loadFromXML(ins);
-       }
-      catch (IOException e) {
-         throw new FoamException("Problem reading property file",e);
-       }  
-    }
-   project_name = project_props.getProperty("NAME");
-   if (project_name == null) {
-      project_name = dirf.getName();
-      project_props.put("NAME",project_name);
-      saveProperties();
-    }
    
    foam_main.noteProjectSet();
 }
@@ -190,6 +180,8 @@ private void setupDirectory(String name,File dirf,boolean init)
       throw new FoamException("Can't create project directory " + dirf);
     }
 
+   project_dir = dirf;
+   
    for (String s : FOAM_PROJECT_DIRS) {
       File f1 = dirf;
       
@@ -208,36 +200,34 @@ private void setupDirectory(String name,File dirf,boolean init)
        }
     }
    
-   File f3 = new File(dirf,"metadata");
-   File f4 = new File(f3,PROPERTY_FILE);
-   Properties p = new Properties();
-   if (f4.exists()) {
-      try (InputStream ins = new FileInputStream(f4)) {
-         p.loadFromXML(ins);
-       }
-      catch (IOException e) {
-         throw new FoamException("Problem reading property file",e);
-       }  
-    }
-   if (!p.containsKey("NAME")) {
-      if (name == null || name.isBlank()) {
-         throw new FoamException("Name must not be empty for new project");
-       }
-      p.put("NAME",name);
-      try (OutputStream ots = new FileOutputStream(f4)) {
-         p.storeToXML(ots,"Created by FOAM");
-       }
-      catch (IOException e) {
-         throw new FoamException("Problem writing property file",e);
-       }
+   loadProperties();
+   if (!project_props.containsKey("NAME")) {
+      if (name == null || name.isBlank()) name = dirf.getName();
+      project_props.put("NAME",name);
+      saveProperties();
     }
 }
 
 
 
-private void saveProperties()
+private void loadProperties() throws FoamException
 {
-   File f1 = new File(project_dir,"metadata");
+   File f1 = getMetadataDirectory(); 
+   File f2 = new File(f1,PROPERTY_FILE);
+   if (f2.exists()) {
+      try (InputStream ins = new FileInputStream(f2)) {
+         project_props.loadFromXML(ins);
+       }
+      catch (IOException e) {
+         throw new FoamException("Problem reading property file",e);
+       }  
+    }
+}
+
+
+private void saveProperties() throws FoamException
+{
+   File f1 = getMetadataDirectory();
    File f2 = new File(f1,PROPERTY_FILE);
    try (OutputStream ots = new FileOutputStream(f2)) {
       project_props.storeToXML(ots,"Created by FOAM");
@@ -269,19 +259,6 @@ private boolean isProjectDirectory(File dirf)
 /*      File Hierarhcy management                                               */
 /*                                                                              */
 /********************************************************************************/
-
-@Override public void createStandardHierarchy(String dir) throws FoamException
-{
-   if (dir == null || dir.isBlank()) {
-      throw new FoamException("Project directory can't be empty");
-    }
-   File dirf = new File(dir);
-   if (!isProjectDirectory(dirf)) {
-      throw new FoamException("Bad project directory");
-    }
-   setupDirectory(null,dirf,false);
-}
-
 
 @Override public File getMetadataDirectory() throws FoamException
 {

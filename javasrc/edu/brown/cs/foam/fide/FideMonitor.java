@@ -45,8 +45,9 @@ class FideMonitor implements FideConstants
 /*                                                                              */
 /********************************************************************************/
 
-private MintControl     mint_control;
 private FideSystem      foam_main;
+private MintControl     mint_control;
+private MintControl     eclispe_control;
 
 
 
@@ -60,9 +61,15 @@ FideMonitor(FideSystem sys,String mintid)
 { 
    foam_main = sys;
    mint_control = MintControl.create(mintid,MintSyncMode.ONLY_REPLIES);
+   eclispe_control = MintControl.create(mintid + "_bedrock",
+         MintSyncMode.ONLY_REPLIES);
+   
    mint_control.register("<FOAM DO='_VAR_0' />",
          new CommandHandler());
-   mint_control.register("<BUBBLES DO='EXIT' />",new ExitHandler());
+   mint_control.register("<BUBBLES DO='_VAR_0' />",
+         new IdeHandler());
+   eclispe_control.register("<BEDROCK SOURCE='ECLISPE' TYPE='_VAR_0' />",
+         new BedrockHandler());
    
    IvyLog.logD("FIDE","Listening for messages on " + mintid);
 }
@@ -135,24 +142,92 @@ private final class CommandHandler implements MintHandler {
 }       // end of inner class CommandHandler
 
 
-
-private final class ExitHandler implements MintHandler {
-   
-   @Override public void receive(MintMessage msg,MintArguments args) {
-      IvyLog.logD("FOAM","EXIT from Code Bubbles");
-      System.exit(0);
-    }
-   
-}       // end of inner class ExitHandler
-
-
 private final class BubblesPingHandler implements MintHandler {
    
    @Override public void receive(MintMessage msg,MintArguments args) {
       msg.replyTo("<PONG/>");
     }
    
-}       // end of inner class ExitHandler
+}       // end of inner class PingHandler
+
+
+private final class IdeHandler implements MintHandler {
+
+   @Override public void receive(MintMessage msg,MintArguments args) {
+      IvyLog.logD("LIMBA","PROCESS IDE COMMAND " + msg.getText());
+      String cmd = args.getArgument(0);
+      switch (cmd) {
+         case "EXIT" :
+            eclispe_control.send(msg.getText(),new IdeExitHandler(msg),
+                  MintControl.MINT_MSG_FIRST_NON_NULL);       
+            IvyLog.logD("FOAM","EXIT from Code Bubbles");
+            break;
+            
+         // might want to capture other commands rather than send them to Eclipse
+            
+         default :
+            // should do this in a safer way
+            String smsg = msg.getText();
+            MintReply rply = new IdeReplyHandler(msg);
+            eclispe_control.send(smsg,rply,MintControl.MINT_MSG_FIRST_NON_NULL);
+       }
+    }
+   
+}       // end of inner class IdeHandler
+
+
+private final class IdeReplyHandler implements MintReply {
+   
+   private MintMessage for_message;
+   
+   IdeReplyHandler(MintMessage msg) {
+      for_message = msg;
+    }
+   
+   @Override public void handleReply(MintMessage msg,MintMessage reply) {
+      for_message.replyTo(reply.getText());
+    }
+   
+   @Override public void handleReplyDone(MintMessage msg) {
+      for_message.replyTo();
+    }
+   
+}       // end of inner class IdeReplyHandler
+
+
+
+private final class IdeExitHandler implements MintReply {
+   
+   private MintMessage for_message;
+   
+   IdeExitHandler(MintMessage msg) {
+      for_message = msg;
+    }
+   
+   @Override public void handleReply(MintMessage msg,MintMessage reply) {
+      for_message.replyTo(reply.getText());
+    }
+   
+   @Override public void handleReplyDone(MintMessage msg) {
+      for_message.replyTo();
+      System.exit(0);
+    }
+
+}       // end of inner class IdeReplyHandler
+
+
+
+private final class BedrockHandler implements MintHandler {
+
+   @Override public void receive(MintMessage msg,MintArguments args) {
+      mint_control.send(msg.getText(),new IdeReplyHandler(msg),
+            MintControl.MINT_MSG_FIRST_NON_NULL);
+    }
+   
+}       // end of inner class BedrockHandler
+
+
+
 
 
 

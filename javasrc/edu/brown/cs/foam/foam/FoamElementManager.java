@@ -47,23 +47,9 @@ import java.util.List;
  * @version 1.0
  * @see II.C.1 - System shall support multiple specification formats
  */
-public interface FoamDocumentManager extends FoamConstants
+public interface FoamElementManager extends FoamConstants
 {
 
-
-/**
- * Creates a new specification document with specified format.
- * 
- * @param fileName The name of the file to create
- * @param documentType The type of document to create
- * @throws FoamException if document creation fails due to invalid parameters or file system issues
- * @see II.C.1 - System shall support multiple specification formats
- * @test Test that valid document creation succeeds for all supported document types
- * @test Test that invalid parameters throw appropriate exceptions
- * @test Test that document is created with proper file extension based on type
- */
-void createDocument(String fileName,FoamDocumentType documentType) 
-   throws FoamException;
 
 /**
  * Gets the root element of a document.
@@ -85,6 +71,11 @@ FoamElement getRootElement(String fileName)
  * Get type of document
  **/
 FoamDocumentType getDocumentType(String filename) throws FoamException;
+
+/**
+ * Get element from name
+ **/
+FoamElement getElement(String name) throws FoamException;
 
 
 /**
@@ -118,7 +109,7 @@ File getDocumentPath(String fileName)
  * Updates a document with new content.
  * 
  * @param fileName The name of the file to update
- * @param content The new content for the document
+ * @param content The new content for the document (null if not relevant)
  * @throws FoamException if document update fails due to invalid parameters or file system issues
  * @see II.G.1 - System shall support primary UPDATE command for converting between representations
  * @test Test that valid document update succeeds and preserves existing content where appropriate
@@ -144,6 +135,10 @@ void addCommentsFromLLM(String fileName)
    throws FoamException;
 
 
+/**
+ * Removes a document
+ **/
+void removeDocument(String filename) throws FoamException;
 
 
 /**

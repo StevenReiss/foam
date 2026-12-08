@@ -50,7 +50,7 @@ private Path            for_file;
 
 // Matches headings: ## I. OVERVIEW AND SCOPE  OR  ### I.A. System Purpose
 private static final Pattern HEADING_PATTERN =
-   Pattern.compile("^(#{1,6})\\s+(?:([IVXLCDM]+(?:\\.[A-Za-z0-9]+)*)\\.?\\s+)?(.*)$");
+   Pattern.compile("^(#{1,6})\\s+(?:([IVXLCDM0-9]+(?:\\.[A-Za-z0-9]+)*)\\.?\\s+)?(.*)$");
 
 
 

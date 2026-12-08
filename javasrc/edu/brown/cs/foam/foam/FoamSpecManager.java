@@ -123,6 +123,13 @@ void noteEdited(String filename) throws FoamException;
 
 
 
+/*
+ * Ask LLM to edit a specification
+ **/
+String editSpecification(String file,String edit) throws FoamException;
+
+
+
 }       // end of interface FoamSyncManager
 
 
