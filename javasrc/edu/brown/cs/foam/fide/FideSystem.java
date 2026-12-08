@@ -264,6 +264,7 @@ private void scanArgs(String[] args)
          else if (args[i].startsWith("-w")) {                // -w <workspace>
             project_dir = args[++i];
             project_name = null;
+            continue;
           }
        }
       if (i+2 < args.length && args[i].startsWith("-")) {
