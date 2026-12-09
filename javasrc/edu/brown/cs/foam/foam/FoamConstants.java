@@ -125,6 +125,23 @@ Map<FoamDocumentType,String> SPEC_TYPES = new HashMap<>();
 
 String MODIFIED_NAME = ".modified";
 
+String [] DESIGN_PREFIX = new String [] {
+   "package foam.design;",
+   "",
+   "import java.util.*;",
+   "import java.io.*",
+   "$IMPORTS",
+    "// -- END OF PREFIX --  Do not remove",     
+};
+
+String [] TEST_PREFIX = new String [] {
+   "package foam.test;",
+   "import java.util.*;",
+   "import java.io.*",
+   "import 'org.junit.*",
+   "$IMPORTS",
+   "// -- END OF PREFIX --  Do not remove",     
+};
 
 
 }

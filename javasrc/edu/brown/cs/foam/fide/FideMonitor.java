@@ -22,8 +22,19 @@
 
 package edu.brown.cs.foam.fide;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 import org.w3c.dom.Element;
 
+import edu.brown.cs.foam.foam.FoamException;
+import edu.brown.cs.foam.foam.FoamProjectManager;
+import edu.brown.cs.ivy.exec.IvyExec;
 import edu.brown.cs.ivy.file.IvyLog;
 import edu.brown.cs.ivy.mint.MintArguments;
 import edu.brown.cs.ivy.mint.MintConstants;
@@ -32,7 +43,9 @@ import edu.brown.cs.ivy.mint.MintDefaultReply;
 import edu.brown.cs.ivy.mint.MintHandler;
 import edu.brown.cs.ivy.mint.MintMessage;
 import edu.brown.cs.ivy.mint.MintReply;
+import edu.brown.cs.ivy.mint.MintConstants.CommandArgs;
 import edu.brown.cs.ivy.mint.MintConstants.MintSyncMode;
+import edu.brown.cs.ivy.xml.IvyXml;
 import edu.brown.cs.ivy.xml.IvyXmlWriter;
 
 class FideMonitor implements FideConstants
@@ -47,9 +60,19 @@ class FideMonitor implements FideConstants
 
 private FideSystem      foam_main;
 private MintControl     mint_control;
-private MintControl     eclispe_control;
+private MintControl     eclipse_control;
 
+private static final String [] BOARD_ECLIPSE_START = new String [] {
+      "eclipse", "eclipse.exe", "Eclipse.app",
+      "STS.exe", "STS", "STS.app",
+      "sts.exe", "stS", "sts.app",
+      "myeclipse", "myeclipse.exe", "myeclipse.app",
+      "Eclipse JEE.app", "eclipse JEE.app",
+};
 
+private static final String [] MAC_BINARY = new String [] {
+   "Contents/MacOS/eclipse", "Contents/Eclipse/eclipse"
+};
 
 /********************************************************************************/
 /*                                                                              */
@@ -61,17 +84,275 @@ FideMonitor(FideSystem sys,String mintid)
 { 
    foam_main = sys;
    mint_control = MintControl.create(mintid,MintSyncMode.ONLY_REPLIES);
-   eclispe_control = MintControl.create(mintid + "_bedrock",
+   System.setProperty("edu.brown.cs.ivy.mint.debug","true");
+   eclipse_control = MintControl.create(mintid + "_bedrock",
          MintSyncMode.ONLY_REPLIES);
    
    mint_control.register("<FOAM DO='_VAR_0' />",
          new CommandHandler());
    mint_control.register("<BUBBLES DO='_VAR_0' />",
          new IdeHandler());
-   eclispe_control.register("<BEDROCK SOURCE='ECLISPE' TYPE='_VAR_0' />",
+   eclipse_control.register("<BEDROCK SOURCE='ECLIPSE' TYPE='_VAR_0' />",
          new BedrockHandler());
    
    IvyLog.logD("FIDE","Listening for messages on " + mintid);
+}
+
+
+/********************************************************************************/
+/*                                                                              */
+/*      Project known                                                           */
+/*                                                                              */
+/********************************************************************************/
+
+void setProject()
+{
+   try {
+      FoamProjectManager pm = foam_main.getProjectManager();
+      File mdir = pm.getMetadataDirectory();
+      File edir = new File(mdir,"Eclipse");
+      startBedrock(edir,eclipse_control.getMintName());
+      setupEclipseProject();
+    }
+   catch (FoamException e) {
+      IvyLog.logE("FIDE","Project not set up correctly");
+    }
+}
+
+
+private void setupEclipseProject() throws FoamException
+{
+   String pname = foam_main.getProperty("NAME",null);
+   if (pname == null) {
+      throw new FoamException("No project name");
+    }
+   Element rslt = sendBubblesMessage("PROJECTS",null,null);
+   for (Element pxml : IvyXml.children(rslt,"PROJECT")) {
+      String nm = IvyXml.getAttrString(pxml,"NAME");
+      if (nm.equals(pname)) {
+         IvyLog.logD("FIDE","Project already exists");
+         // project already exists
+         return;
+       }
+    }
+   FoamProjectManager pm = foam_main.getProjectManager();
+   File mdir = pm.getMetadataDirectory();
+   File edir = new File(mdir,"Eclipse");
+   File pdir = new File(edir,pname);
+   pdir.mkdirs();
+   
+   CommandArgs props = new CommandArgs();
+   props.put("ProjectName",pname);
+   props.put("ProjectBase",pdir.getPath());
+   props.put("ProjectDirectory",pdir.getPath());
+   props.put("ProjectJunitPath","junit.jar");
+   props.put("ProjectLanguage","Java");
+   props.put("ProjectType","NEW");
+   String pset = foam_main.getProperty("Foam.problem.set.data",null);
+   props.put("ProjectCoreOptions",pset);
+   IvyXmlWriter xw =  new IvyXmlWriter();
+   xw.begin("PROPS");
+   for (Map.Entry<String,Object> ent : props.entrySet()) {
+      xw.begin("PROP");
+      xw.field("NAME",ent.getKey());
+      xw.field("TYPE","String");
+      xw.cdataElement("VALUE",ent.getValue().toString());
+      xw.end("PROP");
+    }
+   xw.end("PROPS");
+   String cnts = xw.toString();
+   xw.close();
+   
+   CommandArgs args = new CommandArgs("NAME",pname,
+         "DIR",pdir.getPath(),
+         "TYPE","NEW");
+   
+   Element prslt = sendBubblesMessage("CREATEPROJECT",args,cnts);
+   IvyLog.logD("FIDE","Result of create project: " + 
+         IvyXml.convertXmlToString(prslt));
+   
+   File sdir = new File(pdir,"src");
+   sdir.mkdirs();
+   File bdir = new File(pdir,"bin");
+   bdir.mkdirs();
+   Pattern pkgpat = Pattern.compile("package\s+([A-Za-z][A-Za-z0-9.]*);");
+   String dpkg = null;
+   for (String s : DESIGN_PREFIX) {
+      Matcher m = pkgpat.matcher(s);
+      if (m.find()) {
+         dpkg = m.group(1);
+         break;
+       }
+    }
+   String tpkg = null;
+   for (String s : TEST_PREFIX) {
+      Matcher m = pkgpat.matcher(s);
+      if (m.find()) {
+         tpkg = m.group(1);
+         break;
+       }
+    } 
+   if (dpkg != null) {
+      File ptdir = sdir;
+      String [] elts = dpkg.split("\\.");
+      String last = elts[elts.length-1];
+      for (int i = 0; i < elts.length-1; ++i) {
+         ptdir = new File(ptdir,elts[i]);
+       }
+      ptdir.mkdirs();
+      File ttdir = sdir;
+      String [] telts = tpkg.split("\\.");
+      String tlast = telts[telts.length-1];
+      for (int i = 0; i < telts.length-1; ++i) {
+         ttdir = new File(ttdir,telts[i]);
+       }
+      ttdir.mkdirs();
+      
+      File dedir = new File(ptdir,last);
+      File tedir = new File(ttdir,tlast);
+      File design = pm.getDesignDirectory();
+      File test = pm.getTestsDirectory();
+      Path p1  = design.toPath();
+      Path p2 = dedir.toPath();
+      Path p3 = test.toPath();
+      Path p4 = tedir.toPath();
+      try {
+         if (!dedir.exists()) {
+            Files.createSymbolicLink(p2,p1);
+          }
+         if (!tedir.exists()) {
+            Files.createSymbolicLink(p4,p3);
+          }
+       }
+      catch (IOException e) {
+         throw new FoamException("Problem creating eclipse source links",e);
+       }
+    }
+}
+
+
+
+/********************************************************************************/
+/*                                                                              */
+/*      Start our eclipse back end                                              */
+/*                                                                              */
+/********************************************************************************/
+
+void startBedrock(File workspace,String mint) throws FoamException
+{
+   IvyLog.logI("FIDE","Starting bedrock/eclipse " + workspace + " " + mint);
+   
+   String arch = System.getProperty("os.arch");
+   String prop = "edu.brown.cs.bubbles.baseide." + arch;
+   
+   
+   String eclipsedir = foam_main.getProperty(prop,null);
+   File ef = new File(eclipsedir);
+   File ef1 = null;
+   for (String s : BOARD_ECLIPSE_START) {
+      ef1 = new File(ef,s);
+      if (ef1.exists() && ef1.canExecute()) break;
+    }
+   if (ef1 != null && ef1.isDirectory()) {
+      for (String s: MAC_BINARY) {
+         File ef2 = new File(ef1,s);
+         if (ef2.exists() && ef2.canExecute()) {
+            ef1 = ef2;
+            break;
+          }
+       }
+    }
+   if (ef1 == null || !ef1.exists() || !ef1.canExecute()) {
+      ef1 = new File(ef,"eclipse");
+    }
+   String efp = ef1.getPath();
+   if (efp.endsWith(".app") || efp.endsWith(".exe")) {
+      efp = efp.substring(0,efp.length()-4);
+    }
+   if (!ef1.exists()) {
+      System.err.println("Can't find bubbles version of eclipse to run");
+      throw new FoamException("No eclipse");
+    }
+   
+   File ec2 = workspace;
+   
+   String cmd = ef1.getAbsolutePath();
+   cmd += " -application edu.brown.cs.bubbles.bedrock.application";
+   cmd += " -data " + ec2.getAbsolutePath();
+   cmd += " -nosplash";
+   cmd += " -vmargs -Dedu.brown.cs.bubbles.MINT=" + mint;
+   cmd += " -Xmx16000m";
+   
+   IvyLog.logI("FIDE","RUN: " + cmd);
+   
+   try {
+      for (int i = 0; i < 250; ++i) {
+         try {
+            Thread.sleep(1000);
+          }
+         catch (InterruptedException e) { }
+         if (pingEclipse()) {
+            CommandArgs a1 = new CommandArgs("LEVEL","DEBUG");
+            sendBubblesMessage("LOGLEVEL",a1,null);
+            sendBubblesMessage("ENTER",null,null);
+            return;
+          }
+         if (i == 0) {
+            new IvyExec(cmd);
+//          pongEclipse();
+          }
+       }
+    }
+   catch (IOException e) {
+      IvyLog.logE("FIDE","Problem with eclipse",e);
+    }
+   
+   throw new FoamException("Problem running Eclipse: " + cmd);
+}
+
+
+
+Element sendBubblesMessage(String cmd,CommandArgs args,String cnts)
+{
+   MintDefaultReply rply = new MintDefaultReply();
+   IvyXmlWriter xw = new IvyXmlWriter();
+   xw.begin("BUBBLES");
+   xw.field("DO",cmd);
+   if (args != null) {
+      for (Map.Entry<String,Object> ent : args.entrySet()) {
+         xw.field(ent.getKey(),ent.getValue());
+       }
+    }
+   xw.field("MSGSOURCE","FOAM");
+   if (cnts != null) {
+      xw.xmlText(cnts);
+    }
+   xw.end("BUBBLES");
+   
+   String msg = xw.toString();
+   xw.close();
+   
+   IvyLog.logD("FIDE","Send to bubbles: " + msg);
+   
+   eclipse_control.send(msg,rply,MintControl.MINT_MSG_FIRST_NON_NULL);
+   
+   Element rslt = rply.waitForXml(60000);
+   
+   IvyLog.logD("FIDE","Reply from bubbles: " + IvyXml.convertXmlToString(rslt));
+   
+   return rslt;
+}
+
+boolean pingEclipse()
+{
+   MintDefaultReply rply = new MintDefaultReply();
+   String msg = "<BUBBLES DO='PING' />";
+   IvyLog.logD("FIDE","Send to bubbles: " + msg);
+   sendEclipse(msg,rply,MintControl.MINT_MSG_FIRST_NON_NULL); 
+   
+   String r = rply.waitForString(500);
+   
+   return r != null;
 }
 
 
@@ -115,11 +396,11 @@ void send(String msg,MintReply rply,int fgs)
 }
 
 
-void pongEclipse()
+void sendEclipse(String msg,MintReply rply,int fgs)
 {
-   mint_control.register("<BEDROCK TYPE='PING' />",
-         new BubblesPingHandler());
+   eclipse_control.send(msg,rply,fgs);
 }
+
 
 
 /********************************************************************************/
@@ -131,45 +412,49 @@ void pongEclipse()
 private final class CommandHandler implements MintHandler {
    
    @Override public void receive(MintMessage msg,MintArguments args) {
-      IvyLog.logD("LIMBA","PROCESS MSG COMMAND " + msg.getText());
+      IvyLog.logD("FIDE","PROCESS MSG COMMAND " + msg.getText());
       String cmd = args.getArgument(0);
       Element xml = msg.getXml();
-      String rslt = foam_main.processXMLCommand(cmd,xml);
-      IvyLog.logD("FOAM","Reply for " + cmd + ": " + rslt);
-      msg.replyTo(rslt);
+      try {
+         String rslt = foam_main.processXMLCommand(cmd,xml);
+         IvyLog.logD("FIDE","Reply for " + cmd + ": " + rslt);
+         msg.replyTo(rslt);
+       }
+      catch (Throwable t) {
+         IvyLog.logE("FIDE","Problem processing FOAM command",t);
+       }
     }
    
 }       // end of inner class CommandHandler
 
 
-private final class BubblesPingHandler implements MintHandler {
-   
-   @Override public void receive(MintMessage msg,MintArguments args) {
-      msg.replyTo("<PONG/>");
-    }
-   
-}       // end of inner class PingHandler
-
-
 private final class IdeHandler implements MintHandler {
 
    @Override public void receive(MintMessage msg,MintArguments args) {
-      IvyLog.logD("LIMBA","PROCESS IDE COMMAND " + msg.getText());
+      IvyLog.logD("FIDE","PROCESS IDE COMMAND " + msg.getText());
       String cmd = args.getArgument(0);
-      switch (cmd) {
-         case "EXIT" :
-            eclispe_control.send(msg.getText(),new IdeExitHandler(msg),
-                  MintControl.MINT_MSG_FIRST_NON_NULL);       
-            IvyLog.logD("FOAM","EXIT from Code Bubbles");
-            break;
-            
-         // might want to capture other commands rather than send them to Eclipse
-            
-         default :
-            // should do this in a safer way
-            String smsg = msg.getText();
-            MintReply rply = new IdeReplyHandler(msg);
-            eclispe_control.send(smsg,rply,MintControl.MINT_MSG_FIRST_NON_NULL);
+      try {      
+         switch (cmd) {
+            case "EXIT" :
+               eclipse_control.send(msg.getText(),new IdeExitHandler(msg),
+                     MintControl.MINT_MSG_FIRST_NON_NULL);       
+               IvyLog.logD("FOAM","EXIT from Code Bubbles");
+               break;
+               
+               // might want to capture other commands rather than send them to Eclipse
+               
+            default :
+               String smsg = msg.getText();
+               Element elt = IvyXml.convertStringToXml(smsg);
+               MintReply rply = new IdeReplyHandler(msg);
+               IvyLog.logD("FIDE","Sending to bedrock\n" + smsg);
+               eclipse_control.send(smsg,rply,
+                     MintControl.MINT_MSG_FIRST_NON_NULL);
+               break;
+          }
+       }
+      catch (Throwable t) {
+         IvyLog.logE("FIDE","Problem processing IDE command",t);
        }
     }
    
@@ -185,11 +470,25 @@ private final class IdeReplyHandler implements MintReply {
     }
    
    @Override public void handleReply(MintMessage msg,MintMessage reply) {
-      for_message.replyTo(reply.getText());
+      try {
+         if (reply == null) {
+            IvyLog.logD("FIDE","Received IDE without reply");
+            for_message.replyTo();
+          }
+         else {
+            IvyLog.logD("FIDE","Received IDE reply\n" + reply.getText());
+            for_message.replyTo(reply.getText());
+          }
+         IvyLog.logD("FIDE","Reply done");
+       }
+      catch (Throwable t) {
+         IvyLog.logE("FIDE","Problem with IDE reply handling",t);
+       }
     }
    
    @Override public void handleReplyDone(MintMessage msg) {
-      for_message.replyTo();
+      IvyLog.logD("FIDE","IDE reply done");
+//    for_message.replyTo();
     }
    
 }       // end of inner class IdeReplyHandler
@@ -205,11 +504,15 @@ private final class IdeExitHandler implements MintReply {
     }
    
    @Override public void handleReply(MintMessage msg,MintMessage reply) {
-      for_message.replyTo(reply.getText());
+      if (reply == null) {
+         for_message.replyTo();
+       }
+      else {
+         for_message.replyTo(reply.getText());
+       }
     }
    
    @Override public void handleReplyDone(MintMessage msg) {
-      for_message.replyTo();
       System.exit(0);
     }
 
@@ -220,8 +523,17 @@ private final class IdeExitHandler implements MintReply {
 private final class BedrockHandler implements MintHandler {
 
    @Override public void receive(MintMessage msg,MintArguments args) {
-      mint_control.send(msg.getText(),new IdeReplyHandler(msg),
-            MintControl.MINT_MSG_FIRST_NON_NULL);
+      IvyLog.logD("FIDE","Received from bedrock: " + msg.getText());
+      String cmd = args.getArgument(0);
+      if (cmd.startsWith("PING")) {
+         msg.replyTo("<OK/>");
+         IvyLog.logD("FIDE","Replying to ping");
+       }
+      else {
+         IvyLog.logD("FIDE","Pending message " + msg);
+         mint_control.send(msg.getText(),new IdeReplyHandler(msg),
+               MintControl.MINT_MSG_FIRST_NON_NULL);
+       }
     }
    
 }       // end of inner class BedrockHandler

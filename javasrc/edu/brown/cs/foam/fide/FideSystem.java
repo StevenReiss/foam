@@ -127,6 +127,7 @@ FideSystem(String [] args)
    log_stderr = false;
    File f2 = new File(f1,".bubbles");
    File f3 = new File(f2,"Foam.props");
+   File f4 = new File(f2,"System.props");
    foam_props = new Properties();
    try {
       InputStream ins = getClass().getClassLoader().getResourceAsStream("Foam.props");
@@ -141,6 +142,13 @@ FideSystem(String [] args)
    catch (FileNotFoundException e) { }
    catch (IOException e) {
       IvyLog.logE("FOAM","Problem loading user properties");
+    }
+   try (InputStream ins1 = new FileInputStream(f4)) {
+      foam_props.loadFromXML(ins1);
+    }
+   catch (FileNotFoundException e) { }
+   catch (IOException e) {
+      IvyLog.logE("FOAM","Problem loading system properties");
     }
    IvyLog.logD("FIDE","Properties: " + foam_props);
    
@@ -234,6 +242,8 @@ void noteProjectSet()
          IvyLog.logE("FIDE","Problem setting up message server",e);
        }
     }
+   msg_server.setProject();
+   
    llm_manager.setProject();
 }
 
@@ -271,6 +281,7 @@ private void scanArgs(String[] args)
          if (args[i].startsWith("-c")) {
             project_name = args[++i];
             project_dir = args[++i];
+            continue;
           }
        }
       if (args[i].startsWith("-")) {
@@ -355,14 +366,13 @@ private void process()
          IvyLog.logE("FIDE","Problem creating project",e);
          System.exit(1);
        }
-      return;
     }
    else if (project_dir != null) {
       try {
          project_manager.setProject(project_dir);
        }
       catch (FoamException e) {
-         IvyLog.logE("FIDE","Problem setting project");
+         IvyLog.logE("FIDE","Problem setting project",e);
          System.exit(1);
        }
     }
@@ -589,6 +599,18 @@ private class CommandProcessor extends Thread {
 
 }       // end of inner class CommandProecessor
 
+
+
+
+
+/*
+ * 
+ */
+
+void getProject()
+{
+   // method body goes here
+}
 
 
 }       // end of class FideSystem

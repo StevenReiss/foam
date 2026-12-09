@@ -58,6 +58,7 @@ String [] GIT_IGNORES = {
       ".snapshot",
       ".snapshots",
       "*.log",
+      "Eclipse",
 };
 
 

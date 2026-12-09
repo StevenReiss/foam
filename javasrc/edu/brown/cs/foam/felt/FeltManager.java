@@ -81,7 +81,6 @@ public FeltManager(FideSystem sys)
    document_map = new HashMap<>();
    
    ignore_files = new ArrayList<>();
-   loadIgnores();
    
    loadProject();
 }
@@ -98,6 +97,7 @@ public void setProject()
 {
    document_map.clear();
    loadProject();
+   loadIgnores();
 }
 
 private void loadProject() 
@@ -745,39 +745,112 @@ private void appendText(DocumentInfo di,StringBuffer buf)
 {
    IvyLog.logD("FELT","APPEND TEXT " + di.getFile() + " " +
          di.getType());
-
-   if (di.getFile().isDirectory()) {
-      FeltElement fe = di.getRootElement();
-      if (fe != null) {     
-         for (FoamElement fce : fe.getChildren()) {
-            FeltElement ce = (FeltElement) fce;
-            File f1 = ce.getFile();
-            if (f1 != di.getFile()) {
-               try {
-                  String cnts = IvyFile.loadFile(f1);
-                  if (cnts == null || cnts.isBlank()) {
-                     IvyLog.logE("FELT","Empty file " + f1);
-                     continue;
-                   }
-                  if (!buf.isEmpty()) buf.append("\n");
-                  buf.append(cnts);
-                }
-               catch (IOException e) {
-                  IvyLog.logE("FELT","Problem reading specification",e);
-                }
+   
+   switch (di.getType()) {
+      case DESCRIPTION :
+      case REQUIREMENTS :
+      case FEATURES :
+      case OVERVIEW :
+      case ARCHITECTURE :
+         // single file items
+         if (di.getFile().exists()) {
+            try {
+               String cnts = IvyFile.loadFile(di.getFile());
+               buf.append(cnts);
              }
+            catch (IOException e) {
+               IvyLog.logE("FELT","Problem reading specificaiton",e);
+             }
+          }
+         break;
+      case DESIGN :
+         if (buf.isEmpty()) {
+            addPrefix(DESIGN_PREFIX,buf);
+          }
+         addChildren(di,di.getRootElement(),true,buf);
+         break;
+      case TEST_CASE :
+         if (buf.isEmpty()) {
+            addPrefix(TEST_PREFIX,buf);
+          }
+         addChildren(di,di.getRootElement(),true,buf);
+         break;
+      case SCENARIO :
+      case USER_INTERFACE :
+      case LIBRARY :
+         addChildren(di,di.getRootElement(),false,buf);
+         break;
+    }
+}
+
+
+
+private void addPrefix(String [] pfx,StringBuffer buf)
+{
+   for (String s : pfx) {
+      buf.append(s);
+      buf.append("\n");
+    }
+}
+
+
+private void addChildren(DocumentInfo di,FeltElement fe,boolean pfx,StringBuffer buf)
+{
+   if (fe != null) {     
+      for (FoamElement fce : fe.getChildren()) {
+         FeltElement ce = (FeltElement) fce;
+         File f1 = ce.getFile();
+         if (f1 != di.getFile()) {
+            try {
+               String cnts = null;
+               if (pfx) cnts = loadWithoutPrefix(f1);
+               else  cnts = IvyFile.loadFile(f1);
+               if (cnts == null || cnts.isBlank()) {
+                  IvyLog.logE("FELT","Empty file " + f1);
+                  continue;
+                }
+               if (!buf.isEmpty()) buf.append("\n");
+               if (!pfx) {
+                  buf.append("# FILE: " + f1.getName() + "\n");
+                }
+               buf.append(cnts);
+             }
+            catch (IOException e) {
+               IvyLog.logE("FELT","Problem reading specification",e);
+             }
+          }
+         else {
+            addChildren(di,ce,pfx,buf);
           }
        }
     }
-   else if (di.getFile().exists()) {
-      try {
-         String cnts = IvyFile.loadFile(di.getFile());
-         buf.append(cnts);
-       }
-      catch (IOException e) {
-         IvyLog.logE("FELT","Problem reading specificaiton",e);
+}
+
+
+private String loadWithoutPrefix(File f1) throws IOException
+{
+   boolean inpfx = true;
+   StringBuffer buf = new StringBuffer();
+   
+   try (BufferedReader br = new BufferedReader(new FileReader(f1))) {
+      for ( ; ; ) {
+         String ln = br.readLine();
+         if (ln == null) break;
+         if (inpfx) {
+            if (ln.contains("END") && ln.contains("PREFIX")) inpfx = false;
+          }
+         else {
+            buf.append(ln);
+            buf.append("\n");
+          }
        }
     }
+   
+   if (buf.isEmpty()) {
+      return IvyFile.loadFile(f1);
+    }
+   
+   return buf.toString();
 }
 
 

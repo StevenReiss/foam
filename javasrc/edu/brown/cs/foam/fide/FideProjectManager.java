@@ -206,12 +206,17 @@ private void setupDirectory(String name,File dirf,boolean init)
       project_props.put("NAME",name);
       saveProperties();
     }
+   
+   if (name != null) setupEclipse(name);
+   
 }
 
 
 
 private void loadProperties() throws FoamException
 {
+   project_props = new Properties();
+   
    File f1 = getMetadataDirectory(); 
    File f2 = new File(f1,PROPERTY_FILE);
    if (f2.exists()) {
@@ -251,6 +256,15 @@ private boolean isProjectDirectory(File dirf)
     }
    return true;
 }
+
+
+private void setupEclipse(String project) throws FoamException
+{
+   File mdir = new File(project_dir,"metadata");
+   File edir = new File(mdir,"Eclipse");
+   edir.mkdirs();
+}
+
 
 
 

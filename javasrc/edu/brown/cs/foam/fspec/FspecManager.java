@@ -372,7 +372,13 @@ private List<String> useAndCheckResult(Element rslt,
                    }
                   File f1 = new File(tgtfile,fnm);
                   try (FileWriter fw = new FileWriter(f1)) {
+                     for (String s : DESIGN_PREFIX) {
+                        fw.write(s);
+                        fw.write("\n");
+                      }
+                     fw.write("\n\n");
                      fw.write(ent.getValue());
+                     fw.write("\n");
                    }
                   catch (IOException e) {
                      IvyLog.logE("FSPEC","Problem writing code file",e);
@@ -407,7 +413,13 @@ private List<String> useAndCheckResult(Element rslt,
             if (fnm.equals("*")) continue;
             File f1 = new File(tgtfile,fnm);
             try (FileWriter fw = new FileWriter(f1)) {
+               for (String s : TEST_PREFIX) {
+                  fw.write(s);
+                  fw.write("\n");
+                }
+               fw.write("\n\n");
                fw.write(ent.getValue());
+               fw.write("\n");
              }
             catch (IOException e) {
                IvyLog.logE("FSPEC","Problem writing test file",e);
@@ -519,12 +531,16 @@ private Map<String,String> getCode(Element xmlresp)
    if (jcodes == null || jcodes.isEmpty()) return null;
    String prefix = getPrefix(resp);
    StringBuffer code = new StringBuffer();
+   
+   for (String s : DESIGN_PREFIX) {
+      code.append(s);
+      code.append("\n");
+    }
+   code.append("\n\n");
+   
    if (prefix != null) {
       code.append(prefix);
     }
-   code.append("package edu.brown.limba.generated;\n\n");
-   code.append("import java.util.*;\n");
-   code.append("import java.io.*;\n");
    
    for (String jc : jcodes) {
       String nm = "";
