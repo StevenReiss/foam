@@ -107,13 +107,12 @@ enum FoamDocumentStatus {
 
 String [] FOAM_PROJECT_DIRS = {
       "metadata",
-      "resources",
       "specification",
-      "design",
+      "specification/resources",
       "design",
       "tests",
-      "scenarios",
-      "userinterfaces",
+      "specification/scenarios",
+      "specification/userinterfaces",
       "lib",
 };
 

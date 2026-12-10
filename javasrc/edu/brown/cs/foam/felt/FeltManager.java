@@ -104,7 +104,7 @@ private void loadProject()
 {
    try {
       File f1 = project_manager.getResourcesDirectory();
-      f1.mkdir();
+      f1.mkdirs();
       if (f1.exists() && f1.isDirectory()) {
          DocumentInfo dir = new DocumentInfo(f1,FoamDocumentType.RESOURCE);
          document_map.put(f1,dir);
@@ -116,7 +116,7 @@ private void loadProject()
           }
        }
       File f2 = project_manager.getSpecificationDirectory();
-      f2.mkdir();
+      f2.mkdirs();
       if (f2.exists() && f2.isDirectory()) {
          for (File fx : f2.listFiles()) {
             String nm = fx.getName();
@@ -130,7 +130,7 @@ private void loadProject()
           }
        }
       File f3 = project_manager.getLibDirectory();
-      f3.mkdir();
+      f3.mkdirs();
       if (f3.exists() && f3.isDirectory()) {
          DocumentInfo dil = new DocumentInfo(f3,FoamDocumentType.LIBRARY);
          document_map.put(f3,dil);
@@ -142,19 +142,19 @@ private void loadProject()
           }
        }
       File f4 = project_manager.getUIDirectory();
-      f4.mkdir();
+      f4.mkdirs();
       if (f4.exists() && f4.isDirectory()) {
          DocumentInfo di = new DocumentInfo(f4,FoamDocumentType.USER_INTERFACE);
          document_map.put(f4,di);
        }
       File f5 = project_manager.getDesignDirectory();
-      f5.mkdir();
+      f5.mkdirs();
       if (f5.exists() && f5.isDirectory()) {
          DocumentInfo di = new DocumentInfo(f5,FoamDocumentType.DESIGN);
          document_map.put(f5,di);
        }
       File f6 = project_manager.getTestsDirectory();
-      f6.mkdir();
+      f6.mkdirs();
       if (f6.exists() && f6.isDirectory()) {
          DocumentInfo di = new DocumentInfo(f6,FoamDocumentType.TEST_CASE);
          document_map.put(f6,di);
@@ -491,8 +491,17 @@ private File findDocumentFile(File root,File given)
     }
    
    for (String s : FOAM_PROJECT_DIRS) {
-      if (top == null || top.equals(s)) {
-         File f4 = new File(root,s);
+      String k = s;
+      int idx = k.lastIndexOf("/");
+      if (idx > 0) {
+         k = k.substring(idx+1);
+       }
+      if (top == null || top.equals(k)) {
+         String [] dirs = s.split("/");
+         File f4 = root;
+         for (int i = 0; i < dirs.length; ++i) {
+            f4 = new File(f4,dirs[i]);
+          }
          File f5 = checkFile(f4,nm);
          if (f5 != null) return f5;
        }

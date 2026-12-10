@@ -184,8 +184,11 @@ private void setupDirectory(String name,File dirf,boolean init)
    
    for (String s : FOAM_PROJECT_DIRS) {
       File f1 = dirf;
-      
-      File f2 = new File(f1,s);
+      String [] dirs = s.split("/");
+      File f2 = f1;
+      for (int i = 0; i < dirs.length; ++i) {
+         f2 = new File(f2,dirs[i]);
+       }
       if (!f2.exists() || !f2.isDirectory()) {
          if (!f2.mkdirs()) {
             throw new FoamException("Can't create project subdirectory " + f2);
@@ -281,7 +284,7 @@ private void setupEclipse(String project) throws FoamException
 
 @Override public File getResourcesDirectory() throws FoamException
 {
-   return getDirectory("resources");
+   return getDirectory("specification/resources");
 }
 
 @Override public File getSpecificationDirectory() throws FoamException
@@ -303,19 +306,19 @@ private void setupEclipse(String project) throws FoamException
 
 @Override public File getLibDirectory() throws FoamException
 {
-   return getDirectory("lib");
+   return getDirectory("specification/lib");
 }
 
 
 @Override public File getScenariosDirectory() throws FoamException
 {
-   return getDirectory("scenarios");
+   return getDirectory("specification/scenarios");
 }
 
 
 @Override public File getUIDirectory() throws FoamException
 {
-   return getDirectory("userinterfaces");
+   return getDirectory("specification/userinterfaces");
 }
 
 
@@ -325,6 +328,8 @@ private File getDirectory(String which) throws FoamException
    if (project_dir == null) {
       throw new FoamException("No current project");
     }
+   
+   which = which.replace("/",File.separator);
    
    File rslt = new File(project_dir,which);
    return rslt;

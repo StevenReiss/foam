@@ -573,24 +573,24 @@ private class CommandProcessor extends Thread {
    
    @Override public void run() {
       try (IvyXmlWriter xw = new IvyXmlWriter()) {
-         xw.begin("FIDEREPLY");
+         xw.begin("FOAMREPLY");
          xw.field("RID",reply_id);
          xw.begin("RESULT");
          for_command.process(xw);
          xw.end("RESULT");
-         xw.end("FIDEREPLY");
+         xw.end("FOAMREPLY");
          IvyLog.logD("FIDE","Send reply " + xw.toString());
          msg_server.send(xw.toString());
        }
       catch (Throwable t) {
          IvyLog.logE("FIDE","Problem processing command",t);
          IvyXmlWriter xw = new IvyXmlWriter();
-         xw.begin("FIDEREPLY");
+         xw.begin("FOAMREPLY");
          xw.field("RID",reply_id);
          xw.begin("ERROR");
          xw.textElement("MESSAGE",t);
          xw.end("ERROR");
-         xw.end("FIDEREPLY");
+         xw.end("FOAMREPLY");
          IvyLog.logD("FIDE","Send error reply " + xw.toString());
          msg_server.send(xw.toString());
          xw.close();

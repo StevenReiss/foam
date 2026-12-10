@@ -84,7 +84,6 @@ FideMonitor(FideSystem sys,String mintid)
 { 
    foam_main = sys;
    mint_control = MintControl.create(mintid,MintSyncMode.ONLY_REPLIES);
-   System.setProperty("edu.brown.cs.ivy.mint.debug","true");
    eclipse_control = MintControl.create(mintid + "_bedrock",
          MintSyncMode.ONLY_REPLIES);
    
@@ -216,12 +215,23 @@ private void setupEclipseProject() throws FoamException
       Path p2 = dedir.toPath();
       Path p3 = test.toPath();
       Path p4 = tedir.toPath();
+      File spec = pm.getSpecificationDirectory();
+      File spdir = new File(sdir,"specification");
+      Path p5 = spec.toPath();
+      Path p6 = spdir.toPath();
+      
       try {
          if (!dedir.exists()) {
+            p1 = p1.relativize(p2);
             Files.createSymbolicLink(p2,p1);
           }
          if (!tedir.exists()) {
+            p3 = p3.relativize(p4);
             Files.createSymbolicLink(p4,p3);
+          }
+         if (!spdir.exists()) {
+            p6 = p6.relativize(p5);
+            Files.createSymbolicLink(p6,p5);
           }
        }
       catch (IOException e) {
@@ -445,7 +455,6 @@ private final class IdeHandler implements MintHandler {
                
             default :
                String smsg = msg.getText();
-               Element elt = IvyXml.convertStringToXml(smsg);
                MintReply rply = new IdeReplyHandler(msg);
                IvyLog.logD("FIDE","Sending to bedrock\n" + smsg);
                eclipse_control.send(smsg,rply,

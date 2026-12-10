@@ -778,7 +778,8 @@ private class CommandAgent extends CommandBase {
             if (agent_element == null) {
                throw new FoamException("No element specified");
              }
-            // find links from element and output to json
+            // find links to/from element and output to json
+            // this should use link manager
             break;
        }
       
