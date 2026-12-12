@@ -61,6 +61,8 @@ class FideMonitor implements FideConstants
 private FideSystem      foam_main;
 private MintControl     mint_control;
 private MintControl     eclipse_control;
+private boolean         bedrock_started;
+private long            last_ping;
 
 private static final String [] BOARD_ECLIPSE_START = new String [] {
       "eclipse", "eclipse.exe", "Eclipse.app",
@@ -83,6 +85,8 @@ private static final String [] MAC_BINARY = new String [] {
 FideMonitor(FideSystem sys,String mintid)
 { 
    foam_main = sys;
+   bedrock_started = false;
+   last_ping = 0;
    mint_control = MintControl.create(mintid,MintSyncMode.ONLY_REPLIES);
    eclipse_control = MintControl.create(mintid + "_bedrock",
          MintSyncMode.ONLY_REPLIES);
@@ -91,7 +95,7 @@ FideMonitor(FideSystem sys,String mintid)
          new CommandHandler());
    mint_control.register("<BUBBLES DO='_VAR_0' />",
          new IdeHandler());
-   eclipse_control.register("<BEDROCK SOURCE='ECLIPSE' TYPE='_VAR_0' />",
+   eclipse_control.register("<BEDROCK TYPE='_VAR_0' />",
          new BedrockHandler());
    
    IvyLog.logD("FIDE","Listening for messages on " + mintid);
@@ -254,8 +258,6 @@ void startBedrock(File workspace,String mint) throws FoamException
    
    String arch = System.getProperty("os.arch");
    String prop = "edu.brown.cs.bubbles.baseide." + arch;
-   
-   
    String eclipsedir = foam_main.getProperty(prop,null);
    File ef = new File(eclipsedir);
    File ef1 = null;
@@ -293,7 +295,6 @@ void startBedrock(File workspace,String mint) throws FoamException
    cmd += " -vmargs -Dedu.brown.cs.bubbles.MINT=" + mint;
    cmd += " -Xmx16000m";
    
-   IvyLog.logI("FIDE","RUN: " + cmd);
    
    try {
       for (int i = 0; i < 250; ++i) {
@@ -305,9 +306,11 @@ void startBedrock(File workspace,String mint) throws FoamException
             CommandArgs a1 = new CommandArgs("LEVEL","DEBUG");
             sendBubblesMessage("LOGLEVEL",a1,null);
             sendBubblesMessage("ENTER",null,null);
+            bedrock_started = true;
             return;
           }
          if (i == 0) {
+            IvyLog.logI("FIDE","RUN: " + cmd);
             new IvyExec(cmd);
 //          pongEclipse();
           }
@@ -535,8 +538,16 @@ private final class BedrockHandler implements MintHandler {
       IvyLog.logD("FIDE","Received from bedrock: " + msg.getText());
       String cmd = args.getArgument(0);
       if (cmd.startsWith("PING")) {
-         msg.replyTo("<OK/>");
-         IvyLog.logD("FIDE","Replying to ping");
+         if (bedrock_started) {
+            msg.replyTo("<PONG/>");
+            IvyLog.logD("FIDE","Replying to ping");
+//          pingEclipse();
+            if (last_ping == 0) {
+               ExitHandler eh = new ExitHandler();
+               eh.start();
+             }
+            last_ping = System.currentTimeMillis();
+          }
        }
       else {
          IvyLog.logD("FIDE","Pending message " + msg);
@@ -549,6 +560,23 @@ private final class BedrockHandler implements MintHandler {
 
 
 
+private class ExitHandler extends Thread {
+   
+   ExitHandler() {
+      super("FoamExitChecker");
+    }
+   
+   @Override public void run() {
+      for ( ; ; ) {
+         long now = System.currentTimeMillis();
+         if (last_ping > 0 && now-last_ping > 300000) {
+            IvyLog.logD("FIDE","Exiting without ping from front end");
+            System.exit(0);
+          }
+       }
+    }
+   
+}
 
 
 

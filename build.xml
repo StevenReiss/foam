@@ -23,6 +23,7 @@
       <echo file='./build.properties' message='FOAM=${foamfile}${line.separator}' append='true' />
       <mkdir dir='./java/edu/brown/cs/foam' />
       <mkdir dir='./lib' />
+      <mkdir dir="./java" />
       <property name='PRO' value='${setupfile}' />
       <property name='FOAM' value='${foamfile}' />
    </target>
@@ -63,27 +64,151 @@
 	<fileset dir='${FOAM}/resources' includes='*.xml' />
 	<fileset dir='${FOAM}/resources' includes='*.proto' />
      </jar>
-   </target>
-
-   <target name='bubbles' depends='all'>
-      <jar destfile='foam.jar'>
-	 <manifest>
-	    <attribute name="Bubbles-start" value='edu.brown.cs.foambb.bird.BirdFactory' />
-	    <attribute name="Bubbles-palette" value='foambb.palette' />
-	    <attribute name="Bubbles-resource" value='Bird.props Foam.props' />
-	    <attribute name="Bubbles-depends" value='' />
-	 </manifest>
-	 <fileset dir='${FOAM}/java' includes='**/*.class' />
-	 <fileset dir='${PRO}/foambb/java' includes='**/*.class' />
-	 <fileset dir='${FOAM}/resources' includes='*.xml' />
-	 <fileset dir='${FOAM}/resources' includes='images/*.png' />
-	 <fileset dir='${FOAM}/resources' includes='Foam.props' />
-<!--	 <fileset dir='${PRO}/ivy/java' includes='**/*.class' />                        -->
-	 <fileset dir='${PRO}/foambb' includes='Bird.props' />
-	 <fileset dir='${PRO}/foambb' includes='foambb.palette' />
-      </jar>
-      <copy file='foam.jar' tofile='${PRO}/bubbles/dropins/foam.jar' verbose='true' />
-      <copy file='foam.jar' tofile='${PRO}/bubbles/dropins.export/foam.jar' verbose='true' />
+     <copy file='foam.jar' tofile='${PRO}/bubbles/lib/foam.jar' verbose='true' />
    </target>
 
 </project>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

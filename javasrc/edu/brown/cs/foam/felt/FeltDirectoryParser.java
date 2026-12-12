@@ -69,8 +69,9 @@ FeltElement parse()
    
    FoamDocumentType fdt = SPEC_FILES.get(base_file.getName());
    if (base_file.exists() && base_file.isDirectory() && fdt != null) {
-      root = new FeltElement(base_file.getName(),
-            FoamElementType.DOCUMENT,null);
+      root = new FeltElement(felt_manager.getProjectName(),
+            base_file.getName(),
+            FoamElementType.DOCUMENT);
       root.setFile(base_file);
       for (File f : base_file.listFiles()) {
          if (f.getName().startsWith(".")) continue;
@@ -96,8 +97,9 @@ FeltElement parseUI()
    
    FoamDocumentType fdt = SPEC_FILES.get(base_file.getName());
    if (base_file.exists() && base_file.isDirectory() && fdt != null) {
-      root = new FeltElement(base_file.getName(),
-            FoamElementType.DOCUMENT,null);
+      root = new FeltElement(felt_manager.getProjectName(),
+            base_file.getName(),
+            FoamElementType.DOCUMENT);
       root.setFile(base_file);
       Set<String> done = new HashSet<>();
       for (File f : base_file.listFiles()) {

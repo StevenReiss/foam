@@ -199,16 +199,17 @@ private void loadProject()
          root = fdp.parse();
          break;
       case FEATURES :
-      case REQUIREMENTS :
-         FeltOutlineParser outpar = new FeltOutlineParser(di.getFile());
+      case REQUIREMENTS : 
+         FeltOutlineParser outpar = new FeltOutlineParser(this,di.getFile());
          root = outpar.parse();  // outline document
          break;
       case TEST_CASE :
       case DESIGN :
          File dir = di.getFile();
          if (dir.exists() && dir.isDirectory()) {
-            root = new FeltElement(dir.getName(),
-                  FoamElementType.DOCUMENT,null);
+            root = new FeltElement(project_manager.getProjectName(),
+                  dir.getName(),
+                  FoamElementType.DOCUMENT);
             root.setFile(dir);
             for (File f : dir.listFiles()) {
                if (f.getName().endsWith(".java")) {
@@ -238,6 +239,18 @@ private void loadProject()
 {
    throw new FoamException("Not implement yet");
 }
+
+
+String getProjectName()
+{
+   try {
+      return project_manager.getProjectName();
+    }
+   catch (FoamException e) {
+      return null;
+    }
+}
+
 
 
 /********************************************************************************/

@@ -47,6 +47,7 @@ class FeltOutlineParser implements FeltConstants
 /********************************************************************************/
 
 private Path            for_file;
+private FeltManager  felt_manager;
 
 // Matches headings: ## I. OVERVIEW AND SCOPE  OR  ### I.A. System Purpose
 private static final Pattern HEADING_PATTERN =
@@ -61,8 +62,9 @@ private static final Pattern HEADING_PATTERN =
 /*                                                                              */
 /********************************************************************************/
 
-FeltOutlineParser(File f) 
+FeltOutlineParser(FeltManager fm,File f) 
 {
+   felt_manager = fm;
    for_file = f.toPath();
 }
 
@@ -89,8 +91,9 @@ FeltElement parse()
    String enm = for_file.getFileName().toString();
    int idx = enm.indexOf(".");
    if (idx > 0) enm = enm.substring(0,idx);   
-   FeltElement root = new FeltElement(enm,
-         FoamElementType.DOCUMENT,null);
+   FeltElement root = new FeltElement(felt_manager.getProjectName(),
+         enm,
+         FoamElementType.DOCUMENT);
    root.setFile(for_file.toFile());
    depthmap.put(root,0);
    stack.push(root);

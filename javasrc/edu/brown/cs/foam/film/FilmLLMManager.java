@@ -482,7 +482,7 @@ private String getLibraryPath(String elt)
    StringTokenizer tok = new StringTokenizer(ourcp,File.pathSeparator);
    while (tok.hasMoreTokens()) {
       String pe = tok.nextToken();
-      if (pe.contains(elt)) {
+      if (pe.contains(elt) && !pe.contains("bubbles"+elt)) {
          return pe;
        }
       else if (elt.equals("ivy.jar") && pe.contains("ivy/java")) {

@@ -44,6 +44,7 @@ class FeltElement implements FoamElement, FeltConstants
 /*                                                                              */
 /********************************************************************************/
 
+private String          element_project;
 private String          element_name;
 private String          long_name;
 private FoamElementType element_type;
@@ -53,6 +54,7 @@ private File            element_file;
 private List<FeltElement> element_children;
 private int             start_line;
 private int             end_line;
+private int             element_level;
 
 
 /********************************************************************************/
@@ -63,6 +65,7 @@ private int             end_line;
 
 FeltElement(String name,FoamElementType type,FeltElement parent)
 {
+   element_project = null;
    element_name = name;
    long_name = name;
    element_type = type;
@@ -72,10 +75,28 @@ FeltElement(String name,FoamElementType type,FeltElement parent)
    element_file = null;
    start_line = 0;
    end_line = 0;
-   
+   element_level = 0;
    if (element_parent != null) {
       element_parent.addChild(this);
+      element_level = element_parent.element_level+1;
+      element_project = parent.element_project;
     }
+}
+
+
+FeltElement(String proj,String name,FoamElementType type)
+{
+   element_project = proj;
+   element_name = name;
+   long_name = name;
+   element_type = type;
+   element_content = "";
+   element_parent = null;
+   element_children = null;
+   element_file = null;
+   start_line = 0;
+   end_line = 0;
+   element_level = 0;
 }
 
 
@@ -235,6 +256,7 @@ private String getId()
    xw.field("ID",getId());
    xw.field("NAME",element_name);
    xw.field("TYPE",element_type);
+   xw.field("BASSTYPE","FOAM_" + element_type.toString());
    if (element_parent != null) {
       xw.field("PARENTNAME",element_parent.getName());
       xw.field("PARENTID",element_parent.getId());
@@ -244,6 +266,9 @@ private String getId()
    xw.field("STARTLINE",start_line);
    xw.field("ENDLINE",end_line);
    xw.field("FILE",getFile());
+   xw.field("LEVEL",element_level);
+   xw.field("PROJECT",element_project);
+   
    if (element_children != null) {
       for (FeltElement fe : element_children) {
          fe.outputXml(xw);
