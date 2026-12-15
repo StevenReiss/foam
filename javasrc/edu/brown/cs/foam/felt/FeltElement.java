@@ -121,15 +121,11 @@ FeltElement(String proj,String name,FoamElementType type)
 }
 
 
-
-
-
 @Override public FoamElementType getType()      { return element_type; }
 @Override public void setType(FoamElementType typ)
 {
    element_type = typ;
 }
-
 
 
 @Override public String getContent()            { return element_content; }
@@ -169,6 +165,7 @@ void append(String cnt)
     }
    return new ArrayList<>(element_children);
 }
+
 
 @Override public void setChildren(List<FoamElement> chld)
 {
@@ -261,7 +258,9 @@ private String getId()
       xw.field("PARENTNAME",element_parent.getName());
       xw.field("PARENTID",element_parent.getId());
     }
-   xw.field("LONGNAME",long_name);
+   if (long_name != null) {
+      xw.field("LONGNAME",long_name);
+    }
    xw.field("FULLNAME",getFullName());
    xw.field("STARTLINE",start_line);
    xw.field("ENDLINE",end_line);
@@ -290,7 +289,9 @@ private String getId()
       par.put("ID",element_parent.getId());
       obj.put("PARENT",par);
     }
-   obj.put("LONGNAME",long_name);
+   if (long_name != null) {
+      obj.put("LONGNAME",long_name);
+    }
    obj.put("FULLNAME",getFullName());
    obj.put("STARTLINE",start_line);
    obj.put("ENDLINE",end_line);

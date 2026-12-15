@@ -52,6 +52,7 @@ private FeltManager     felt_manager;
 private File            for_file;
 private List<String>    content_lines;
 private FeltElement     parse_root;
+private FoamElementType elt_type;
 
 private static final Pattern HEADING_PATTERN =
    Pattern.compile("^(#{1,6})\\s+(.*)$");
@@ -65,11 +66,13 @@ private static final Pattern HEADING_PATTERN =
 /*                                                                              */
 /********************************************************************************/
 
-FeltSectionParser(FeltManager fm,File f)
+FeltSectionParser(FeltManager fm,File f,FoamElementType typ,FeltElement root)
 {
    felt_manager = fm;
    for_file = f;
-   parse_root = null;
+   parse_root = root;
+   elt_type = typ;
+   
    try {
       content_lines = Files.readAllLines(for_file.toPath());
     }
@@ -136,7 +139,6 @@ FeltElement parse()
    levels.put(root,0);
    stack.push(root);
    boolean incode = false;
-   FeltElement current = null;
    
    int lno = 0;
    for (String line : content_lines) {
@@ -151,21 +153,23 @@ FeltElement parse()
             String title = matcher.group(2).trim();
             // Pop until we find a parent with a strictly lower heading level
             while (!stack.isEmpty() && levels.get(stack.peek()) >= level) {
-               stack.pop();
-             }
-            if (current != null && current != root) {
-               current.setEndLine(lno);
+               FeltElement pop = stack.pop();
+               pop.setEndLine(lno);
              }
             FeltElement newnode = new FeltElement(title,
-                  FoamElementType.SECTION,stack.peek());
+                  elt_type,stack.peek());
             levels.put(newnode,level);    
             newnode.setStartLine(lno);
-            current = newnode;
             stack.push(newnode);
             continue;
           }
        }
       stack.peek().append(line);
+    }
+   ++lno;
+   while (!stack.isEmpty()) {
+      FeltElement n = stack.pop();
+      n.setEndLine(lno);
     }
    
    return root;

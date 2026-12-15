@@ -191,7 +191,14 @@ private void loadProject()
       case ARCHITECTURE :
       case DESCRIPTION :
       case OVERVIEW :
-         FeltSectionParser sectpar = new FeltSectionParser(this,di.getFile());
+         String enm = di.getFile().getName();
+         int idx = enm.indexOf(".");
+         if (idx > 0) enm = enm.substring(0,idx); 
+         root = new FeltElement(getProjectName(),
+               "@Specification." + enm,
+               FoamElementType.DOCUMENT);
+         FeltSectionParser sectpar = new FeltSectionParser(this,
+               di.getFile(),di.getElementType(),root);
          root = sectpar.parse();  // outline document
          break;
       case LIBRARY :
@@ -415,10 +422,16 @@ private FeltElement findElement(FeltElement root,String name)
 /*                                                                              */
 /********************************************************************************/
 
-@Override public FeltElement parseIntoSections(File f)
+@Override public FeltElement parseIntoSections(File f,FoamElementType typ)
 {
-   FeltSectionParser sectpar = new FeltSectionParser(this,f);
-   FeltElement root = sectpar.parse();  // outline document
+   String enm = f.getName();
+   int idx = enm.indexOf(".");
+   if (idx > 0) enm = enm.substring(0,idx); 
+   FeltElement root = new FeltElement(getProjectName(),
+         "@Specification." + enm,
+         FoamElementType.DOCUMENT);   
+   FeltSectionParser sectpar = new FeltSectionParser(this,f,typ,root);
+   root = sectpar.parse();  // outline document
    return root;
 }
 
@@ -908,6 +921,13 @@ private static class DocumentInfo implements Comparable<DocumentInfo> {
    File getFile()                               { return document_file; }
    FoamDocumentType getType()                  { return document_type; }
    FeltElement getRootElement()                { return document_root; }
+   FoamElementType getElementType() {
+      try {
+         return FoamElementType.valueOf(document_type.toString());
+       }
+      catch (IllegalArgumentException e) { }
+      return FoamElementType.UNKNOWN;
+    }
    
    void setRootElement(FeltElement fe)          { document_root = fe; }
    

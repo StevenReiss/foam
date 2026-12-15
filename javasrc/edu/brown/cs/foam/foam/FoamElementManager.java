@@ -155,7 +155,7 @@ String getSpecificationText(FoamDocumentType type);
 /**
  * Parse into sections
  **/
-FoamElement parseIntoSections(File f);
+FoamElement parseIntoSections(File f,FoamElementType typ);
 FoamElement parseIntoSections(String name,String cnts);
 
 
