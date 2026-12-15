@@ -437,7 +437,7 @@ private class CommandHierarchy extends CommandBase {
          elts = List.of(root);
        }
       else {
-         elts = docmgr.findRootElements();
+         elts = docmgr.findRootElements(); 
        }
       for (FoamElement fe : elts) {
          fe.outputXml(xw);

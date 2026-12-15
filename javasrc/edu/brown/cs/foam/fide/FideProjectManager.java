@@ -29,6 +29,8 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Properties;
 
 import edu.brown.cs.foam.foam.FoamException;
@@ -48,7 +50,6 @@ class FideProjectManager implements FoamProjectManager, FideConstants
 
 private FideSystem      foam_main;
 private File            project_dir;
-private String          project_name;
 private Properties      project_props;
 
 
@@ -62,7 +63,6 @@ FideProjectManager(FideSystem sys)
 {
    foam_main = sys;
    project_dir = null;
-   project_name = null;
    project_props = null;
 }
 
@@ -92,7 +92,11 @@ File getProjectDirectory()
    if (project_dir == null) {
       throw new FoamException("No project set");
     }
-   return project_name;
+   String nm = project_props.getProperty("NAME");
+   if (nm == null || nm.isBlank()) {
+      nm = project_dir.getName();
+    }
+   return nm;
 }
 
 
@@ -183,23 +187,54 @@ private void setupDirectory(String name,File dirf,boolean init)
    project_dir = dirf;
    
    for (String s : FOAM_PROJECT_DIRS) {
-      File f1 = dirf;
-      String [] dirs = s.split("/");
-      File f2 = f1;
-      for (int i = 0; i < dirs.length; ++i) {
-         f2 = new File(f2,dirs[i]);
-       }
+      String s1 = s.replace("/",File.separator);
+      File f2 = new File(dirf,s1);
       if (!f2.exists() || !f2.isDirectory()) {
          if (!f2.mkdirs()) {
             throw new FoamException("Can't create project subdirectory " + f2);
           }
        }
       File f3 = new File(f2,MODIFIED_NAME);
-      try (FileWriter fw = new FileWriter(f3)) {
-         fw.write(System.currentTimeMillis() + "\n");
+      if (!f3.exists()) {
+         try (FileWriter fw = new FileWriter(f3)) {
+            fw.write(System.currentTimeMillis() + "\n");
+          }
+         catch (IOException e) { 
+            IvyLog.logE("FIDE","Problem writing modified file",e);
+          }
        }
-      catch (IOException e) { 
-         IvyLog.logE("FIDE","Problem writing modified file",e);
+    }
+   
+   File fp1 = new File(dirf,"bedrock_log.log");
+   Path p1 = fp1.toPath();
+   Path p2 = Path.of("metadata/Eclipse/bedrock_log.log");
+   if (!fp1.exists()) {
+      try {
+         Files.createSymbolicLink(p1,p2);
+       }
+      catch (IOException e) {
+         IvyLog.logE("FIDE","Problem creating bedrock log link",e);
+       }
+    }
+   
+   if (init) {
+      for (String s : INITIAL_FILES) {
+         String s1 = s.replace("/",File.separator);
+         File f1 = new File(dirf,s1);
+         if (f1.exists()) continue;
+         String s2 = "initial_" + f1.getName();
+         try {
+            InputStream ins = getClass().getClassLoader().getResourceAsStream(s2);
+            if (ins == null) {
+               ins = getClass().getClassLoader().getResourceAsStream("resources/" + s2);
+             }
+            if (ins != null) {
+               IvyFile.copyFile(ins,f1);
+             }
+          }
+         catch (IOException e) {
+            IvyLog.logE("FOAM","Problem loading system properties");
+          }
        }
     }
    

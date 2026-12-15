@@ -24,7 +24,6 @@ package edu.brown.cs.foam.fide;
 
 import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileWriter;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -38,6 +37,7 @@ import java.util.StringTokenizer;
 import edu.brown.cs.foam.foam.FoamException;
 import edu.brown.cs.foam.foam.FoamVersionManager;
 import edu.brown.cs.ivy.exec.IvyExec;
+import edu.brown.cs.ivy.file.IvyFile;
 import edu.brown.cs.ivy.file.IvyLog;
 import edu.brown.cs.ivy.xml.IvyXmlWriter;
 
@@ -149,30 +149,36 @@ void setProject()
 private void startGitRepo() throws FoamException
 {
    File dir = project_manager.getProjectDirectory();
+   
    File f1 = new File(dir,".gitignore");
    if (!f1.exists()) {
-      try (FileWriter fw = new FileWriter(f1)) {
-         fw.write("# files to ignore\n");
-         for (String s : GIT_IGNORES) {
-            fw.write(s + "\n");
+      try {
+         InputStream ins = getClass().getClassLoader().getResourceAsStream("Git.ignore");
+         if (ins == null) {
+            ins = getClass().getClassLoader().getResourceAsStream("resources/Git.ignore");
+          }
+         if (ins != null) {
+            IvyFile.copyFile(ins,f1);
           }
        }
       catch (IOException e) {
-         IvyLog.logE("FIDE","Problem writing .gitignore",e);
+         IvyLog.logE("FOAM","Problem loading git ignores");
        }
     }
    File f2 = project_manager.getMetadataDirectory();
-   File f3 = new File(f2,GIT_IGNORE);
+   File f3 = new File(f2,FOAM_IGNORE);
    if (!f3.exists()) {
-      try (FileWriter fw = new FileWriter(f3)) {
-         fw.write("# files to ignore\n");
-         for (String s : GIT_IGNORES) {
-            fw.write(s + "\n");
+      try {
+         InputStream ins = getClass().getClassLoader().getResourceAsStream("Foam.ignore");
+         if (ins == null) {
+            ins = getClass().getClassLoader().getResourceAsStream("resources/Foam.ignore");
           }
-         fw.write("Foam.git\n");
+         if (ins != null) {
+            IvyFile.copyFile(ins,f3);
+          }
        }
       catch (IOException e) {
-         IvyLog.logE("FIDE","Problem writing .gitignore",e);
+         IvyLog.logE("FOAM","Problem loading foam ignores");
        }
     }
    
@@ -522,7 +528,7 @@ private void runCommand(String cmd0,CommandCallback cb)
          " --work-tree=" + pdir.getAbsolutePath();
       if (cmd0.startsWith("add") || cmd0.startsWith("status")) {
          File f1 = new File(pdir,"metadata");
-         File f2 = new File(f1,GIT_IGNORE);
+         File f2 = new File(f1,FOAM_IGNORE);
          cmd += " -c core.excludesFile=" + f2.getAbsolutePath();
        }
       cmd += " " + cmd0;

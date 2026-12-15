@@ -116,6 +116,7 @@ void setProject()
       File edir = new File(mdir,"Eclipse");
       startBedrock(edir,eclipse_control.getMintName());
       setupEclipseProject();
+      bedrock_started = true;
     }
    catch (FoamException e) {
       IvyLog.logE("FIDE","Project not set up correctly");
@@ -306,7 +307,6 @@ void startBedrock(File workspace,String mint) throws FoamException
             CommandArgs a1 = new CommandArgs("LEVEL","DEBUG");
             sendBubblesMessage("LOGLEVEL",a1,null);
             sendBubblesMessage("ENTER",null,null);
-            bedrock_started = true;
             return;
           }
          if (i == 0) {
@@ -345,7 +345,7 @@ Element sendBubblesMessage(String cmd,CommandArgs args,String cnts)
    String msg = xw.toString();
    xw.close();
    
-   IvyLog.logD("FIDE","Send to bubbles: " + msg);
+   IvyLog.logD("FIDE","Send to bedrock: " + msg);
    
    eclipse_control.send(msg,rply,MintControl.MINT_MSG_FIRST_NON_NULL);
    
@@ -429,9 +429,14 @@ private final class CommandHandler implements MintHandler {
       String cmd = args.getArgument(0);
       Element xml = msg.getXml();
       try {
-         String rslt = foam_main.processXMLCommand(cmd,xml);
-         IvyLog.logD("FIDE","Reply for " + cmd + ": " + rslt);
-         msg.replyTo(rslt);
+         if (bedrock_started) {
+            String rslt = foam_main.processXMLCommand(cmd,xml);
+            IvyLog.logD("FIDE","Reply for " + cmd + ": " + rslt);
+            msg.replyTo(rslt);
+          }
+         else {
+            msg.replyTo();
+          }
        }
       catch (Throwable t) {
          IvyLog.logE("FIDE","Problem processing FOAM command",t);
@@ -447,9 +452,10 @@ private final class IdeHandler implements MintHandler {
       IvyLog.logD("FIDE","PROCESS IDE COMMAND " + msg.getText());
       String cmd = args.getArgument(0);
       try {      
+         String smsg = msg.getText();
          switch (cmd) {
             case "EXIT" :
-               eclipse_control.send(msg.getText(),new IdeExitHandler(msg),
+               eclipse_control.send(smsg,new IdeExitHandler(msg),
                      MintControl.MINT_MSG_FIRST_NON_NULL);       
                IvyLog.logD("FOAM","EXIT from Code Bubbles");
                break;
@@ -457,11 +463,15 @@ private final class IdeHandler implements MintHandler {
                // might want to capture other commands rather than send them to Eclipse
                
             default :
-               String smsg = msg.getText();
-               MintReply rply = new IdeReplyHandler(msg);
-               IvyLog.logD("FIDE","Sending to bedrock\n" + smsg);
-               eclipse_control.send(smsg,rply,
-                     MintControl.MINT_MSG_FIRST_NON_NULL);
+               if (bedrock_started) {
+                  MintReply rply = new IdeReplyHandler(msg);
+                  IvyLog.logD("FIDE","Sending to bedrock: " + smsg);
+                  eclipse_control.send(smsg,rply,
+                        MintControl.MINT_MSG_FIRST_NON_NULL);
+                }
+               else {
+                  msg.replyTo();
+                }
                break;
           }
        }
@@ -482,14 +492,18 @@ private final class IdeReplyHandler implements MintReply {
     }
    
    @Override public void handleReply(MintMessage msg,MintMessage reply) {
+      IvyLog.logD("FIDE","Reply for " + msg.getText() + " " +
+            for_message.getText());
       try {
          if (reply == null) {
             IvyLog.logD("FIDE","Received IDE without reply");
             for_message.replyTo();
           }
          else {
-            IvyLog.logD("FIDE","Received IDE reply\n" + reply.getText());
-            for_message.replyTo(reply.getText());
+            String rslt = reply.getText();
+            IvyLog.logD("FIDE","Received IDE reply\n" +
+                  reply + " " + rslt);
+            for_message.replyTo(rslt);
           }
          IvyLog.logD("FIDE","Reply done");
        }

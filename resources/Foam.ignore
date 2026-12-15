@@ -1,0 +1,16 @@
+# Files to ignore or use for FOAM
+
+Foam.git
+
+*.class
+bBUFFERS
+bBACKUP
+bCONTROL
+*.tmp
+xxx*
+.snapshot
+.snapshots
+*.log
+Eclipse
+
+!.modified

@@ -1,0 +1,13 @@
+# Files to ignore for GIT
+
+*.class
+bBUFFERS
+bBACKUP
+bCONTROL
+*.tmp
+xxx*
+.snapshot
+.snapshots
+*.log
+Eclipse
+

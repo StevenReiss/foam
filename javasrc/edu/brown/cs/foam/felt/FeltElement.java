@@ -67,7 +67,7 @@ FeltElement(String name,FoamElementType type,FeltElement parent)
 {
    element_project = null;
    element_name = name;
-   long_name = name;
+   long_name = null;
    element_type = type;
    element_content = "";
    element_parent = parent;
@@ -88,7 +88,7 @@ FeltElement(String proj,String name,FoamElementType type)
 {
    element_project = proj;
    element_name = name;
-   long_name = name;
+   long_name = null;
    element_type = type;
    element_content = "";
    element_parent = null;

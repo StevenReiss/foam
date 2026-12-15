@@ -764,7 +764,16 @@ private class DocumentStatus {
     }
    
    boolean checkChanged() {
-      if (for_document.lastModified() <= updated_time) return false;
+      long lm = 0;
+      if (for_document.isFile()) {
+         File f1 = new File(for_document,MODIFIED_NAME);
+         lm = f1.lastModified();
+       }
+      else {
+         lm = for_document.lastModified();
+       }
+      
+      if (lm <= updated_time) return false;
       noteEdited();
       return true;
     }
@@ -811,13 +820,30 @@ private class DocumentStatus {
     }
    
    void noteEdited() {
-      if (updated_time >= for_document.lastModified()) {
+      long lm = getLastMod(for_document);
+      if (updated_time >= lm) {
          return;
        }
       cur_status = FoamDocumentStatus.EDITED;
-      updated_time = for_document.lastModified();
+      updated_time = lm;
       updated_from = null;
       modified_time = 0;
+    }
+   
+   private long getLastMod(File f1) {
+      FoamElementManager em = foam_main.getElementManager();
+      long lm = 0;
+      if (!em.useFile(f1)) return lm;
+      if (f1.isDirectory()) {
+         for (File f : f1.listFiles()) {
+            long lm1 = getLastMod(f);
+            lm = Math.max(lm,lm1);
+          }
+       }
+      else {
+         lm = f1.lastModified();
+       }
+      return lm;
     }
    
 }       // end of inner class DocumentStatus

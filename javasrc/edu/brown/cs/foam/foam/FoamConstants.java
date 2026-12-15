@@ -109,11 +109,16 @@ String [] FOAM_PROJECT_DIRS = {
       "metadata",
       "specification",
       "specification/resources",
+      "specification/scenarios",
+      "specification/userinterfaces", 
       "design",
       "tests",
-      "specification/scenarios",
-      "specification/userinterfaces",
+    
       "lib",
+};
+
+String [] INITIAL_FILES = {
+      "specification/Description.md",
 };
 
 

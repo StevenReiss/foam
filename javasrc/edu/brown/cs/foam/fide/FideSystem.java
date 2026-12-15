@@ -131,6 +131,9 @@ FideSystem(String [] args)
    foam_props = new Properties();
    try {
       InputStream ins = getClass().getClassLoader().getResourceAsStream("Foam.props");
+      if (ins == null) {
+         ins = getClass().getClassLoader().getResourceAsStream("resources/Foam.props");
+       }
       if (ins != null) foam_props.loadFromXML(ins);
     }
    catch (IOException e) {

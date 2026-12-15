@@ -48,6 +48,7 @@ class FeltSectionParser implements FeltConstants
 /*                                                                              */
 /********************************************************************************/
 
+private FeltManager     felt_manager;
 private File            for_file;
 private List<String>    content_lines;
 private FeltElement     parse_root;
@@ -64,8 +65,9 @@ private static final Pattern HEADING_PATTERN =
 /*                                                                              */
 /********************************************************************************/
 
-FeltSectionParser(File f)
+FeltSectionParser(FeltManager fm,File f)
 {
+   felt_manager = fm;
    for_file = f;
    parse_root = null;
    try {
@@ -127,7 +129,8 @@ FeltElement parse()
    if (idx > 0) enm = enm.substring(0,idx); 
    FeltElement root = parse_root;
    if (root == null) {
-      root = new FeltElement(enm,FoamElementType.DOCUMENT,null);
+      root = new FeltElement(felt_manager.getProjectName(),enm,
+            FoamElementType.DOCUMENT);
     }
    root.setFile(for_file);
    levels.put(root,0);

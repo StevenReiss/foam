@@ -81,6 +81,7 @@ public FeltManager(FideSystem sys)
    document_map = new HashMap<>();
    
    ignore_files = new ArrayList<>();
+   use_files = new ArrayList<>();
    
    loadProject();
 }
@@ -99,6 +100,7 @@ public void setProject()
    loadProject();
    loadIgnores();
 }
+
 
 private void loadProject() 
 {
@@ -189,7 +191,7 @@ private void loadProject()
       case ARCHITECTURE :
       case DESCRIPTION :
       case OVERVIEW :
-         FeltSectionParser sectpar = new FeltSectionParser(di.getFile());
+         FeltSectionParser sectpar = new FeltSectionParser(this,di.getFile());
          root = sectpar.parse();  // outline document
          break;
       case LIBRARY :
@@ -415,7 +417,7 @@ private FeltElement findElement(FeltElement root,String name)
 
 @Override public FeltElement parseIntoSections(File f)
 {
-   FeltSectionParser sectpar = new FeltSectionParser(f);
+   FeltSectionParser sectpar = new FeltSectionParser(this,f);
    FeltElement root = sectpar.parse();  // outline document
    return root;
 }
@@ -555,6 +557,13 @@ private File checkFile(File dir,String name)
 /*                                                                              */
 /********************************************************************************/
 
+@Override public boolean useFile(File f)
+{
+   return !ignoreFile(f);
+}
+
+
+
 boolean ignoreFile(File f) 
 {
    String fnm = f.getPath();
@@ -586,6 +595,7 @@ private void loadIgnores()
             String ln = br.readLine();
             if (ln == null) break;
             ln = ln.trim();
+            if (ln.isBlank() || ln.startsWith("#")) continue;
             Pattern p = convertIgnoreToPattern(ln);
             if (p != null) {
                if (ln.startsWith("!")) use_files.add(p);

@@ -65,7 +65,7 @@ String [] GIT_IGNORES = {
 
 String PROPERTY_FILE = "Foam.props";
 String GIT_ROOT = "Foam.git";
-String GIT_IGNORE = "Foam.ignore";
+String FOAM_IGNORE = "Foam.ignore";
 
 
 }       // end of interface FideConstants

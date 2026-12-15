@@ -158,6 +158,13 @@ String getSpecificationText(FoamDocumentType type);
 FoamElement parseIntoSections(File f);
 FoamElement parseIntoSections(String name,String cnts);
 
+
+/**
+ * Check if a file is relevant or spurrious
+ **/
+boolean useFile(File f);
+
+
 }       // end of interface FoamDocumentManager
 
 
