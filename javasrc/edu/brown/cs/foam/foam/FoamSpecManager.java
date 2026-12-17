@@ -35,6 +35,7 @@
 
 package edu.brown.cs.foam.foam;
 
+import edu.brown.cs.ivy.xml.IvyXmlWriter;
 
 /**
  * Interface for managing specification synchronization.
@@ -106,14 +107,14 @@ void mapSpecification(FoamDocumentType sourceType,
  * Returns the status of all elements in a document.
  * 
  * @param filename file to check (or null for all files)
- * @return Status information for all documents in XML format
+ * @param xw IvyXmlWriter to write output to
  * @throws FoamException if status retrieval fails
  * @see II.M.3 - System shall implement STATUS command to return status of all ELEMENTS
  * @test Test that complete status information is returned for all elements
  * @test Test that status format is consistent and informative
  * @test Test that status reflects actual document state accurately
  */
-String getStatus(String filename) 
+void getStatus(String filename,IvyXmlWriter xw) 
    throws FoamException;
 
 /**

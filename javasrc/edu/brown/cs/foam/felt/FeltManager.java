@@ -195,7 +195,7 @@ private void loadProject()
          int idx = enm.indexOf(".");
          if (idx > 0) enm = enm.substring(0,idx); 
          root = new FeltElement(getProjectName(),
-               "@Specification." + enm,
+               "@#Specification." + enm,
                FoamElementType.DOCUMENT);
          FeltSectionParser sectpar = new FeltSectionParser(this,
                di.getFile(),di.getElementType(),root);
@@ -428,7 +428,7 @@ private FeltElement findElement(FeltElement root,String name)
    int idx = enm.indexOf(".");
    if (idx > 0) enm = enm.substring(0,idx); 
    FeltElement root = new FeltElement(getProjectName(),
-         "@Specification." + enm,
+         "@#Specification." + enm,
          FoamElementType.DOCUMENT);   
    FeltSectionParser sectpar = new FeltSectionParser(this,f,typ,root);
    root = sectpar.parse();  // outline document

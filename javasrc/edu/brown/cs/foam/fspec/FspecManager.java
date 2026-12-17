@@ -136,9 +136,9 @@ public void setProject()
 /*                                                                              */
 /********************************************************************************/
 
-@Override public String getStatus(String filename) throws FoamException
+@Override public void getStatus(String filename,IvyXmlWriter xw) 
+      throws FoamException
 {
-   IvyXmlWriter xw = new IvyXmlWriter();
    FoamElementManager dm = foam_main.getElementManager();
    
    if (filename == null) {
@@ -158,8 +158,6 @@ public void setProject()
       File filnm = dm.getDocumentPath(filename);
       outputStatus(filnm,xw);
     }
-   
-   return xw.toString();
 }
 
 
@@ -738,6 +736,21 @@ private class DocumentStatus {
       updated_from = null;
       modified_time = 0;
       updated_time = System.currentTimeMillis();
+      if (f.isDirectory()) {
+         FoamElementManager fm = foam_main.getElementManager();
+         int ct = 0;
+         for (File f1 : f.listFiles()) {
+            if (fm.useFile(f1)) {
+               updated_time = Math.max(updated_time,f1.lastModified());
+               ++ct;
+             }
+          }
+         if (ct == 0) {
+            cur_status = FoamDocumentStatus.EMPTY;
+            updated_time = 0;
+          }
+       }
+      
     }
    
    DocumentStatus(Element xml) throws FoamException {

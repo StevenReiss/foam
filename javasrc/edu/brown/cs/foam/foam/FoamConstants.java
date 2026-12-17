@@ -104,7 +104,8 @@ enum FoamDocumentStatus {
    UNKNOWN,
    EDITED,
    UPDATED,
-   OUT_OF_DATE
+   OUT_OF_DATE,
+   EMPTY,
 }
 
 

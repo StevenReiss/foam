@@ -494,6 +494,7 @@ private final class IdeReplyHandler implements MintReply {
    @Override public void handleReply(MintMessage msg,MintMessage reply) {
       IvyLog.logD("FIDE","Reply for " + msg.getText() + " " +
             for_message.getText());
+      last_ping = System.currentTimeMillis(); 
       try {
          if (reply == null) {
             IvyLog.logD("FIDE","Received IDE without reply");
@@ -550,6 +551,7 @@ private final class BedrockHandler implements MintHandler {
 
    @Override public void receive(MintMessage msg,MintArguments args) {
       IvyLog.logD("FIDE","Received from bedrock: " + msg.getText());
+      last_ping = System.currentTimeMillis();
       String cmd = args.getArgument(0);
       if (cmd.startsWith("PING")) {
          if (bedrock_started) {
@@ -561,6 +563,7 @@ private final class BedrockHandler implements MintHandler {
                eh.start();
              }
             last_ping = System.currentTimeMillis();
+            IvyLog.logD("FIDE","Last ping at " + last_ping);
           }
        }
       else {
@@ -584,9 +587,14 @@ private class ExitHandler extends Thread {
       for ( ; ; ) {
          long now = System.currentTimeMillis();
          if (last_ping > 0 && now-last_ping > 300000) {
-            IvyLog.logD("FIDE","Exiting without ping from front end");
+            IvyLog.logD("FIDE","Exiting without ping from front end " +
+                  now + " " + last_ping);
             System.exit(0);
           }
+         try {
+            Thread.sleep(10000);
+          }
+         catch (InterruptedException e) { }
        }
     }
    

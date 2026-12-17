@@ -651,7 +651,8 @@ private class CommandFind extends CommandBase {
     }
    
    @Override public void localProcess(IvyXmlWriter xw) throws FoamException {
-      
+      IvyLog.logD("FIDE","Handle find links " + from_element + " " + from_line);
+
     }
    
 }       // end of inner class CommandFind
@@ -675,8 +676,7 @@ private class CommandStatus extends CommandBase {
    
    @Override public void localProcess(IvyXmlWriter xw) throws FoamException {
       FoamSpecManager sm = foam_main.getSpecManager();
-      String rslt = sm.getStatus(for_file);
-      xw.xmlText(rslt);
+      sm.getStatus(for_file,xw);
     }
    
 }       // end of inner class CommandStatus
@@ -736,7 +736,7 @@ private class CommandQuery extends CommandBase {
     }
    
    @Override public void localProcess(IvyXmlWriter xw) throws FoamException {
-      
+      IvyLog.logD("FIDE","Handle QUERY " + for_document + " " + query_text);
     }
    
 }       // end of inner class CommandQuery
