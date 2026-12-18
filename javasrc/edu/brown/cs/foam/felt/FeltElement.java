@@ -309,6 +309,26 @@ private String getId()
 }
 
 
+
+@Override public JSONObject outputList()
+{
+   JSONObject obj = new JSONObject();
+   obj.put("ID",getId());
+   obj.put("NAME",element_name);
+   obj.put("TYPE",element_type);
+   if (element_children != null) {
+      JSONArray arr = new JSONArray();
+      for (FeltElement fe : element_children) {
+         JSONObject co = new JSONObject();
+         co.put("NAME",fe.getName());
+         arr.put(co);
+       }
+      obj.put("CHILDREN",arr);
+    }
+   
+   return obj;
+}
+
 }       // end of class FeltElement
 
 

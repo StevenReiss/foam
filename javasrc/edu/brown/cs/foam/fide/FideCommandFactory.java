@@ -24,6 +24,7 @@ package edu.brown.cs.foam.fide;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.List;
 
 import org.json.JSONObject;
@@ -156,6 +157,10 @@ FoamCommand createCommand(Element xml)
       case VERSIONS :
          rslt = new CommandVersions(xml);
          break;
+      case SPECDATA :
+         rslt = new CommandSpecData(xml);
+         break;
+
     }
    
    return rslt;
@@ -765,13 +770,14 @@ private class CommandAgent extends CommandBase {
          throw new FoamException("No agent specified");
        }
       JSONObject rslt = null;
+      FoamElementManager fm = foam_main.getElementManager();
+      FoamElement fe;
       switch (agent_name) {
          case "ELEMENT" :
             if (agent_element == null) {
                throw new FoamException("No element specified");
              }
-            FoamElementManager fm = foam_main.getElementManager();
-            FoamElement fe = fm.getElement(agent_element);
+            fe = fm.getElement(agent_element);
             rslt = fe.outputJson();
             break;
          case "LINKS" :
@@ -781,6 +787,13 @@ private class CommandAgent extends CommandBase {
             // find links to/from element and output to json
             // this should use link manager
             break;
+         case "LIST" :
+            if (agent_element == null) {
+               throw new FoamException("No item specified");
+             }
+            fe = fm.getElement(agent_element);
+            fe.outputList();
+            break;
        }
       
       if (rslt != null) {
@@ -789,6 +802,42 @@ private class CommandAgent extends CommandBase {
     }
    
 }       // end of inner class CommandAgent
+
+
+
+/********************************************************************************/
+/*                                                                              */
+/*      SPECDATA command -- return specification file relationship data         */
+/*                                                                              */
+/********************************************************************************/
+
+
+private class CommandSpecData extends CommandBase {
+
+   CommandSpecData(Element xml) {
+      super(xml);
+    }
+   
+   @Override public void localProcess(IvyXmlWriter xw) throws FoamException {
+      String specfile = "docspec.xml";
+      try {
+         InputStream ins = getClass().getClassLoader().getResourceAsStream(specfile);
+         if (ins == null) {
+            ins = getClass().getClassLoader().getResourceAsStream("resources/" + specfile);
+          }
+         if (ins != null) {
+            String sd = IvyFile.loadFile(ins);
+            xw.xmlText(sd);
+          }
+       }
+      catch (IOException e) { 
+         IvyLog.logE("FIDE","Problem loading docspec.xml",e);
+       }
+    }
+
+}       // end of inner class CommandSpecData
+
+
 
 
 }       // end of class FideCommandFactory

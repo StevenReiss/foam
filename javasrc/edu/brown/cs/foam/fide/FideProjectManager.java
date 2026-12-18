@@ -185,6 +185,8 @@ private void setupDirectory(String name,File dirf,boolean init)
     }
 
    project_dir = dirf;
+   File logd = new File(dirf,"logs");
+   logd.mkdirs();
    
    for (String s : FOAM_PROJECT_DIRS) {
       String s1 = s.replace("/",File.separator);
@@ -205,9 +207,11 @@ private void setupDirectory(String name,File dirf,boolean init)
        }
     }
    
-   File fp1 = new File(dirf,"bedrock_log.log");
+   File fp1 = new File(logd,"bedrock_log.log");
    Path p1 = fp1.toPath();
-   Path p2 = Path.of("metadata/Eclipse/bedrock_log.log");
+   String logpath = "../metadata/Eclipse/bedrock_log.log";
+   logpath = logpath.replace("/",File.separator);
+   Path p2 = Path.of(logpath);
    if (!fp1.exists()) {
       try {
          Files.createSymbolicLink(p1,p2);

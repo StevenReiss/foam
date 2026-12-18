@@ -823,6 +823,13 @@ private class DocumentStatus {
          xw.field("FROM",updated_from);
          xw.field("MODIFIED",modified_time);
        }
+      try {
+         FoamDocumentType typ = dm.getDocumentType(for_document.getPath());
+         xw.field("TYPE",typ);
+       }
+      catch (FoamException e) {
+         IvyLog.logE("Not document type for " + for_document);
+       }
       xw.end("DOCUMENT");
     }
    

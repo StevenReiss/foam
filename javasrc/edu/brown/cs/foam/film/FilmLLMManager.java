@@ -308,8 +308,10 @@ private boolean startLimba()
    catch (FoamException e) { }
    if (wd == null) wd = new File(System.getProperty("user.home"));
    wd = new File(System.getProperty("user.home")); // force hoome
-   File logf = new File(wd,"limbafoam.log");
-   File trans = new File(wd,"limbafoam.html");
+   File lwd = new File(wd,"logs");
+   if (!lwd.exists() || !lwd.isDirectory()) lwd = wd;
+   File logf = new File(lwd,"limbafoam.log");
+   File trans = new File(lwd,"limbafoam.html");
    
    List<String> args = new ArrayList<>();
    args.add(IvyExecQuery.getJavaPath());

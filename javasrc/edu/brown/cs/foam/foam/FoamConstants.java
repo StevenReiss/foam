@@ -91,6 +91,7 @@ enum FoamCommandType {
    VERSIONS,
    SETMODEL,
    STYLE,
+   SPECDATA,
 }
 
 enum FoamLinkType {

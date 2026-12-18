@@ -170,6 +170,11 @@ void outputXml(IvyXmlWriter xw);
  **/
 JSONObject outputJson();
 
+/**
+ * Output a list of children in JSON
+ **/
+JSONObject outputList();
+
 }       // end of interface FoamElement
 
 
