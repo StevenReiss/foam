@@ -351,7 +351,7 @@ Element sendBubblesMessage(String cmd,CommandArgs args,String cnts)
    
    Element rslt = rply.waitForXml(60000);
    
-   IvyLog.logD("FIDE","Reply from bubbles: " + IvyXml.convertXmlToString(rslt));
+   IvyLog.logD("FIDE","Reply from bedrock: " + IvyXml.convertXmlToString(rslt));
    
    return rslt;
 }
@@ -367,6 +367,7 @@ boolean pingEclipse()
    
    return r != null;
 }
+
 
 
 
@@ -398,6 +399,37 @@ boolean sendPing()
 }
 
 
+Element sendFoamMessage(String cmd,CommandArgs args,String cnts)
+{
+   MintDefaultReply rply = new MintDefaultReply();
+   
+   IvyXmlWriter xw = new IvyXmlWriter();
+   xw.begin("FOAMEXEC");
+   xw.field("DO",cmd);
+   if (args != null) {
+      for (Map.Entry<String,Object> ent : args.entrySet()) {
+         xw.field(ent.getKey(),ent.getValue());
+       }
+    }
+   if (cnts != null) {
+      xw.xmlText(cnts);
+    }
+   xw.end("FOAMEXEC");
+   
+   String msg = xw.toString();
+   xw.close();
+   
+   IvyLog.logD("FIDE","Send to form front end: " + msg);
+   
+   mint_control.send(msg,rply,MintControl.MINT_MSG_FIRST_NON_NULL);
+   
+   Element rslt = rply.waitForXml(60000);
+   
+   IvyLog.logD("FIDE","Reply from froth: " + IvyXml.convertXmlToString(rslt));
+   
+   return rslt;
+}
+
 void send(String msg) 
 {
    mint_control.send(msg);
@@ -413,7 +445,6 @@ void sendEclipse(String msg,MintReply rply,int fgs)
 {
    eclipse_control.send(msg,rply,fgs);
 }
-
 
 
 /********************************************************************************/
